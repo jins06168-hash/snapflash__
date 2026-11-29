@@ -1,0 +1,3751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>어휘팅 · 프린트 어휘 퀴즈 앱</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    // Tailwind 디자인 토큰 구성: 어휘팅 라벤더 · 딸기우유 · 스카이 파스텔 테마
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cute: ['"Jua"', '"Gaegu"', '"Noto Sans KR"', 'sans-serif'],
+            hand: ['"Gaegu"', '"Jua"', '"Noto Sans KR"', 'sans-serif'],
+            sans: ['"Jua"', '"Noto Sans KR"', 'sans-serif'],
+            body: ['"Noto Sans KR"', '"Jua"', 'sans-serif'],
+          },
+          colors: {
+            lavender: {
+              50: '#F8F7FC',
+              100: '#EDE9FE',
+              200: '#DDD6FE',
+              300: '#C4B5FD',
+              400: '#A78BFA',
+              500: '#8B7CF6',
+              600: '#7C69EF',
+              700: '#6D58E5',
+              900: '#3B2F7A',
+            },
+            strawberry: {
+              50: '#FFF5F8',
+              100: '#FFE4EC',
+              200: '#FECDD9',
+              300: '#FDA4BA',
+              400: '#FB7196',
+            },
+            skycute: {
+              50: '#F2F7FD',
+              100: '#E0F2FE',
+              200: '#BAE6FD',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              700: '#0369A1',
+            },
+          },
+          boxShadow: {
+            pastel: '0 10px 30px -6px rgba(139, 124, 246, 0.12), 0 4px 14px -4px rgba(251, 113, 150, 0.10)',
+            'pastel-sm': '0 3px 14px -2px rgba(139, 124, 246, 0.11)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 기본 타이포그래피 및 배경 그라데이션 */
+    body {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(155deg, #F8F7FC 0%, #FFF7FA 50%, #F2F7FD 100%);
+      color: #1E1B4B;
+      overflow-x: hidden;
+    }
+
+    .reading-font {
+      font-family: 'Noto Sans KR', 'Jua', sans-serif;
+    }
+
+    .cute-hand {
+      font-family: 'Gaegu', 'Jua', cursive, sans-serif;
+    }
+
+    /* 가로 폭을 넓게 활용하는 본문/뜻풀이/해설 컨테이너 */
+    .wide-reading-flow {
+      font-family: 'Noto Sans KR', 'Jua', sans-serif;
+      max-width: 100%;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* 몽글 파스텔 카드 스타일 */
+    .pastel-card {
+      background-color: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid #E9E3FA;
+      box-shadow: 0 10px 30px -6px rgba(139, 124, 246, 0.11), 0 4px 14px -4px rgba(251, 113, 150, 0.08);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.22s ease;
+    }
+
+    .pastel-card-lift:hover {
+      transform: translateY(-2px);
+      border-color: #F9B8CB;
+      box-shadow: 0 14px 34px -6px rgba(139, 124, 246, 0.16), 0 6px 16px -4px rgba(251, 113, 150, 0.13);
+    }
+
+    /* 빈칸 슬롯 스타일 */
+    .blank-slot {
+      display: inline-block;
+      min-width: 5.75rem;
+      padding: 0.1rem 0.75rem;
+      margin: 0 0.22rem;
+      border-bottom: 2.5px dashed #8B7CF6;
+      background: linear-gradient(135deg, #EDE9FE 0%, #FFE4EC 55%, #E0F2FE 100%);
+      color: #5B46E5;
+      font-weight: 700;
+      border-radius: 0.75rem;
+      text-align: center;
+      box-shadow: inset 0 -1px 0 rgba(139, 124, 246, 0.22);
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .blank-slot.answered-correct {
+      border-bottom-style: solid;
+      border-bottom-color: #10B981;
+      background: linear-gradient(135deg, #D1FAE5 0%, #CCFBF1 100%);
+      color: #065F46;
+      transform: scale(1.03);
+    }
+
+    .blank-slot.answered-wrong {
+      border-bottom-style: solid;
+      border-bottom-color: #F43F5E;
+      background: linear-gradient(135deg, #FFE4E6 0%, #FCE7F3 100%);
+      color: #9F1239;
+    }
+
+    /* 애니메이션 키프레임 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.07);
+        opacity: 0.9;
+      }
+    }
+
+    .animate-pulse-soft {
+      animation: pulseRing 1.8s infinite ease-in-out;
+    }
+
+    @keyframes floatSparkle {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-4px) rotate(5deg);
+      }
+    }
+
+    .animate-float-sparkle {
+      animation: floatSparkle 2.8s ease-in-out infinite;
+    }
+
+    @keyframes driftSlow {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-7px) rotate(-3deg);
+      }
+    }
+
+    .animate-drift-slow {
+      animation: driftSlow 5.5s ease-in-out infinite;
+    }
+
+    /* 몽글 라벤더-딸기우유 커스텀 범위 슬라이더 */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      background: linear-gradient(90deg, #DDD6FE 0%, #FECDD9 55%, #BAE6FD 100%);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8B7CF6 0%, #FB7196 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(139, 124, 246, 0.35);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    input[type='range']::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8B7CF6 0%, #FB7196 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(139, 124, 246, 0.35);
+      cursor: pointer;
+    }
+
+    /* 인쇄 / PDF 저장 전용 스타일 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+
+      html,
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+        font-size: 11pt !important;
+      }
+
+      header,
+      footer,
+      #toastBanner,
+      [aria-hidden="true"],
+      .no-print {
+        display: none !important;
+      }
+
+      main {
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+
+      #printPreviewModal {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+        height: auto !important;
+        max-height: none !important;
+      }
+
+      #printPreviewSheet,
+      #printSheetBody {
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .pastel-card {
+        display: block !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        border-radius: 12px !important;
+        padding: 14px !important;
+        margin-bottom: 12px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative antialiased selection:bg-[#FFE4EC] selection:text-[#6D58E5]">
+  <!-- 배경 보라색 & 딸기우유 일러스트 레이어 (본문 가독성을 해치지 않는 은은한 장식) -->
+  <div aria-hidden="true" class="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
+    <!-- 좌상단 딸기우유 팩 & 별 반짝이 -->
+    <svg class="absolute -top-3 -left-3 w-36 h-36 sm:w-44 sm:h-44 opacity-45 animate-drift-slow" viewBox="0 0 180 180" fill="none">
+      <circle cx="52" cy="52" r="46" fill="#FFE4EC" />
+      <g transform="translate(56, 34) rotate(-10)">
+        <rect x="12" y="24" width="44" height="58" rx="9" fill="#FFF8FA" stroke="#F4729B" stroke-width="2.5" />
+        <path d="M12 34L34 18L56 34" fill="#FDE8EE" stroke="#F4729B" stroke-width="2.5" stroke-linejoin="round" />
+        <circle cx="34" cy="54" r="10" fill="#FFC2D4" />
+        <path d="M34 46C31 43 26 45 27 49C28 53 34 57 34 57C34 57 40 53 41 49C42 45 37 43 34 46Z" fill="#FB7196" />
+        <circle cx="26" cy="44" r="1.8" fill="#6D58E5" />
+        <circle cx="42" cy="44" r="1.8" fill="#6D58E5" />
+      </g>
+      <path d="M118 28L121 36L129 39L121 42L118 50L115 42L107 39L115 36L118 28Z" fill="#C4B5FD" />
+    </svg>
+
+    <!-- 우상단 몽글 보라 구름 & 딸기 -->
+    <svg class="absolute top-16 -right-4 w-40 h-40 sm:w-48 sm:h-48 opacity-45 animate-float-sparkle" viewBox="0 0 200 200" fill="none">
+      <circle cx="148" cy="58" r="48" fill="#EDE9FE" />
+      <path d="M106 82C106 71 115 63 126 63C129 53 139 46 151 46C165 46 177 57 177 71C177 83 167 92 155 92H116C110 92 106 88 106 82Z" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="2.5" />
+      <circle cx="136" cy="75" r="2" fill="#8B7CF6" />
+      <circle cx="152" cy="75" r="2" fill="#8B7CF6" />
+      <path d="M141 80C143 83 145 83 147 80" stroke="#FB7196" stroke-width="2" stroke-linecap="round" />
+      <circle cx="104" cy="116" r="12" fill="#FFE4EC" />
+      <path d="M104 109C101 106 96 108 97 113C98 117 104 121 104 121C104 121 110 117 111 113C112 108 107 106 104 109Z" fill="#FB7196" />
+    </svg>
+
+    <!-- 좌하단 딸기우유 글라스 & 연보라 하트 -->
+    <svg class="absolute bottom-6 -left-3 w-40 h-40 sm:w-48 sm:h-48 opacity-40 animate-float-sparkle" viewBox="0 0 200 200" fill="none">
+      <circle cx="56" cy="146" r="46" fill="#FFE4EC" />
+      <g transform="translate(36, 108) rotate(8)">
+        <path d="M8 10H38L34 54C33.6 58 30.2 61 26.2 61H19.8C15.8 61 12.4 58 12 54L8 10Z" fill="#FFF5F8" stroke="#FB7196" stroke-width="2.4" />
+        <path d="M10.5 28H35.5L34 54C33.6 58 30.2 61 26.2 61H19.8C15.8 61 12.4 58 12 54L10.5 28Z" fill="#FECDD9" />
+        <path d="M27 10L34 1" stroke="#A78BFA" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="19" cy="42" r="1.8" fill="#5B46E5" />
+        <circle cx="27" cy="42" r="1.8" fill="#5B46E5" />
+      </g>
+      <path d="M98 158C95 154 89 156 90 161C91 166 98 171 98 171C98 171 105 166 106 161C107 156 101 154 98 158Z" fill="#C4B5FD" />
+    </svg>
+
+    <!-- 우하단 보라색 별 & 딸기우유 방울 -->
+    <svg class="absolute bottom-4 right-2 w-40 h-40 sm:w-48 sm:h-48 opacity-40 animate-drift-slow" viewBox="0 0 200 200" fill="none">
+      <circle cx="152" cy="152" r="44" fill="#EDE9FE" />
+      <path d="M154 124L159 138L174 143L159 148L154 162L149 148L134 143L149 138L154 124Z" fill="#DDD6FE" stroke="#8B7CF6" stroke-width="2" stroke-linejoin="round" />
+      <circle cx="116" cy="166" r="10" fill="#FECDD9" />
+      <circle cx="122" cy="144" r="6" fill="#FFE4EC" />
+    </svg>
+  </div>
+
+  <!-- 상단 헤더 -->
+  <header class="no-print sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-[#E9E3FA]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-[#8B7CF6] to-[#FB7196] text-white font-bold text-base shadow-pastel-sm shrink-0">
+          어휘팅
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">어휘팅</h1>
+            <span id="activeSetBadge" class="hidden max-w-[200px] sm:max-w-[280px] truncate px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#6D58E5]"></span>
+          </div>
+          <p class="cute-hand text-sm text-[#8B7CF6] leading-tight">프린트 사진으로 뚝딱 만드는 5지선다 어휘 퀴즈</p>
+        </div>
+      </div>
+
+      <!-- 상단 탭 전환 컨트롤 & 회원 로그인 영역 -->
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <nav aria-label="주요 메뉴" class="flex items-center gap-1.5 bg-[#F6F3FC] p-1.5 rounded-2xl border border-[#E9E3FA]">
+          <button
+            id="tabUploadBtn"
+            type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-[#6D58E5] shadow-pastel-sm active:scale-[0.97] transition-all duration-200 cursor-pointer"
+          >
+            사진 올리기
+          </button>
+          <button
+            id="tabQuizBtn"
+            type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-xl text-slate-500 hover:text-slate-800 active:scale-[0.97] transition-all duration-200 cursor-pointer flex items-center gap-1.5"
+          >
+            <span>퀴즈 시작</span>
+            <span id="navQuizCountPill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE9FE] text-[#6D58E5]">0</span>
+          </button>
+          <button
+            id="tabStudyBtn"
+            type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-xl text-slate-500 hover:text-slate-800 active:scale-[0.97] transition-all duration-200 cursor-pointer flex items-center gap-1.5"
+          >
+            <span>내 단어장</span>
+            <span id="navVocabCountPill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFE4EC] text-[#DB2777]">0</span>
+          </button>
+        </nav>
+
+        <!-- 회원 계정 상태 & 로그인/회원가입 버튼 -->
+        <div id="accountHeaderBar" class="flex items-center gap-1.5">
+          <button
+            id="openAuthModalBtn"
+            type="button"
+            class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-2xl bg-gradient-to-r from-[#EDE9FE] to-[#FFE4EC] hover:opacity-95 text-[#6D58E5] border border-[#DDD6FE] shadow-pastel-sm active:scale-[0.97] transition-all duration-200 cursor-pointer flex items-center gap-1.5"
+          >
+            <span>🍓 로그인 / 회원가입</span>
+          </button>
+
+          <div id="loggedInAccountPill" class="hidden items-center gap-1.5 bg-white px-3 py-1.5 rounded-2xl border border-[#DDD6FE] shadow-pastel-sm">
+            <span id="accountSyncDot" class="w-2 h-2 rounded-full bg-emerald-400" title="클라우드 동기화됨"></span>
+            <span id="loggedInUsernameText" class="text-xs sm:text-sm font-bold text-[#6D58E5] max-w-[110px] truncate">회원님</span>
+            <button
+              id="logoutAccountBtn"
+              type="button"
+              class="ml-1 px-2 py-0.5 rounded-xl bg-[#FFF5F8] hover:bg-[#FFE4EC] text-[#DB2777] text-[11px] font-bold border border-[#FECDD9] transition cursor-pointer"
+            >
+              로그아웃
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인앱 토스트 알림 배너 (alert 대체) -->
+  <div id="toastBanner" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-md z-50 rounded-2xl border shadow-pastel p-4 transition-all animate-fade-up">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <span id="toastIcon" class="mt-0.5 text-base font-bold"></span>
+        <div>
+          <p id="toastTitle" class="text-sm font-bold"></p>
+          <p id="toastMessage" class="reading-font text-xs mt-0.5 leading-relaxed opacity-90"></p>
+        </div>
+      </div>
+      <button id="toastCloseBtn" type="button" class="text-xs font-bold opacity-60 hover:opacity-100 active:scale-[0.97] px-2 py-1 rounded-xl cursor-pointer">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
+    <!-- 1. 사진 올리기 & 설정 뷰 -->
+    <div id="uploadView" class="space-y-6 animate-fade-up">
+      <section class="pastel-card rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">어휘 프린트 사진 올리기</h2>
+            <p class="wide-reading-flow text-xs sm:text-sm text-slate-500 mt-0.5">
+              여러 장을 한 번에 선택하거나 끌어다 놓을 수 있어요.
+            </p>
+          </div>
+          <button
+            id="loadSampleBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-2xl bg-[#FFF5F8] hover:bg-[#FFE4EC] text-[#DB2777] border border-[#FECDD9] text-xs sm:text-sm font-bold active:scale-[0.97] transition cursor-pointer"
+          >
+            어휘팅 샘플 세트 바로 풀어보기
+          </button>
+        </div>
+
+        <div
+          id="dropZone"
+          class="rounded-3xl border-2 border-dashed border-[#D8CEFA] bg-[#F8F7FC]/80 hover:bg-[#EDE9FE]/35 p-6 sm:p-8 text-center transition cursor-pointer"
+        >
+          <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
+          <p class="text-sm sm:text-base font-bold text-[#6D58E5]">여기를 누르거나 프린트 사진을 끌어다 놓으세요</p>
+          <p class="wide-reading-flow text-xs text-slate-500 mt-1">JPG, PNG, WEBP 등 이미지 파일 지원</p>
+        </div>
+
+        <div id="uploadedFilesGrid" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </section>
+
+      <section class="pastel-card rounded-3xl p-5 sm:p-7 space-y-5">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900">퀴즈 만들기 옵션</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="quizTitleInput" class="block text-xs font-bold text-slate-700 mb-1.5">세트 이름 (선택)</label>
+            <input
+              id="quizTitleInput"
+              type="text"
+              placeholder="예: 중간고사 대비 필수어휘 1~20번"
+              class="wide-reading-flow w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+            />
+          </div>
+
+          <div>
+            <label for="questionCountSelect" class="block text-xs font-bold text-slate-700 mb-1.5">문항 수 설정</label>
+            <select
+              id="questionCountSelect"
+              class="wide-reading-flow w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+            >
+              <option value="auto" selected>자동 (단어 수에 맞춰 출제)</option>
+              <option value="10">10문항</option>
+              <option value="15">15문항</option>
+              <option value="20">20문항</option>
+              <option value="30">30문항</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F7FC] border border-[#E9E3FA] p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-800">
+            <span>예문 빈칸 <span id="exampleRatioText" class="text-[#6D58E5]">90</span>% · 뜻풀이 <span id="defRatioText" class="text-[#DB2777]">10</span>%</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-ratio-preset="100" class="px-2.5 py-1 rounded-xl bg-white border border-[#E9E3FA] text-slate-700 text-xs cursor-pointer">예문 100%</button>
+              <button type="button" data-ratio-preset="90" class="px-2.5 py-1 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#6D58E5] font-bold text-xs cursor-pointer">90:10</button>
+              <button type="button" data-ratio-preset="50" class="px-2.5 py-1 rounded-xl bg-white border border-[#E9E3FA] text-slate-700 text-xs cursor-pointer">50:50</button>
+              <button type="button" data-ratio-preset="0" class="px-2.5 py-1 rounded-xl bg-white border border-[#E9E3FA] text-slate-700 text-xs cursor-pointer">뜻풀이 100%</button>
+            </div>
+          </div>
+          <input id="ratioSlider" type="range" min="0" max="100" step="10" value="90" class="w-full" />
+          <p id="fullDefNotice" class="hidden wide-reading-flow text-xs font-bold text-[#DB2777]">
+            뜻풀이 100% 선택 시 문제 중복을 막기 위해 최대 15문항으로 자동 맞춰 출제돼요.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 cursor-pointer">
+            <input id="ignoreHandwritingCheck" type="checkbox" checked class="w-4 h-4 accent-[#8B7CF6] rounded" />
+            <span>손글씨 메모·형광펜 필기 제외하고 인쇄 본문만 읽기</span>
+          </label>
+
+          <div class="flex items-center gap-3 text-xs sm:text-sm font-bold text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="exampleMode" value="creative" checked class="accent-[#8B7CF6]" />
+              <span>새 실전 예문</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="exampleMode" value="original" class="accent-[#8B7CF6]" />
+              <span>원문 예문</span>
+            </label>
+          </div>
+        </div>
+
+        <button
+          id="generateQuizBtn"
+          type="button"
+          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#8B7CF6] via-[#A87DF5] to-[#FB7196] hover:opacity-95 active:scale-[0.98] disabled:opacity-50 text-white text-sm sm:text-base font-bold shadow-pastel transition cursor-pointer"
+        >
+          프린트로 퀴즈 만들기
+        </button>
+
+        <div id="loadingPanel" class="hidden rounded-2xl bg-[#F8F7FC] border border-[#E9E3FA] p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold text-[#6D58E5]">
+            <span id="loadingStepTitle">프린트를 읽는 중...</span>
+          </div>
+          <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-[#E9E3FA]">
+            <div id="loadingProgressBar" class="h-full bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] transition-all duration-300" style="width: 15%;"></div>
+          </div>
+          <p id="loadingStepSub" class="wide-reading-flow text-xs text-slate-500"></p>
+        </div>
+      </section>
+
+      <section class="pastel-card rounded-3xl p-5 sm:p-7">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">저장된 퀴즈 세트</h3>
+          <span id="savedCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#6D58E5]">저장된 세트 0개</span>
+        </div>
+        <div id="savedQuizzesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </section>
+    </div>
+
+    <!-- 2. 퀴즈 풀기 뷰 -->
+    <div id="quizView" class="hidden space-y-6 animate-fade-up">
+      <div id="emptyQuizState" class="hidden pastel-card rounded-3xl p-8 text-center space-y-4">
+        <p class="text-lg font-bold text-slate-900">아직 준비된 퀴즈가 없어요</p>
+        <p class="wide-reading-flow text-xs sm:text-sm text-slate-500">사진을 올리거나 샘플 세트를 불러와서 퀴즈를 시작해 보세요.</p>
+        <button
+          id="goUploadFromEmptyQuizBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white text-sm font-bold cursor-pointer"
+        >
+          사진 올리기로 이동 →
+        </button>
+      </div>
+
+      <div id="activeQuizContainer" class="space-y-6">
+        <section class="pastel-card rounded-3xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <span id="questionCounter" class="text-[#6D58E5]">문제 1 / 10</span>
+              <span id="questionTypeBadge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#6D58E5]">예문 빈칸</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-bold">
+              <span class="text-emerald-600">정답 <strong id="scoreCorrect">0</strong></span>
+              <span class="text-rose-600">오답 <strong id="scoreWrong">0</strong></span>
+              <span class="text-slate-800">점수 <strong id="scoreRate">0점</strong></span>
+              <button
+                id="reshuffleCurrentQuizBtn"
+                type="button"
+                class="no-print px-3 py-1 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#6D58E5] border border-[#E9E3FA] text-xs font-bold cursor-pointer"
+              >
+                다시 섞기
+              </button>
+              <button
+                id="printQuizBtn"
+                type="button"
+                class="no-print px-3 py-1 rounded-xl bg-[#FFF5F8] hover:bg-[#FFE4EC] text-[#DB2777] border border-[#FECDD9] text-xs font-bold cursor-pointer"
+              >
+                인쇄 / PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-[#F3F0FC] rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <div id="questionNavPills" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        </section>
+
+        <section id="quizCard" class="pastel-card rounded-3xl p-5 sm:p-8 space-y-6 animate-fade-up">
+          <div class="flex items-start justify-between gap-3">
+            <p id="questionPrompt" class="text-xs sm:text-sm font-bold text-[#6D58E5]">빈칸에 들어갈 어휘를 고르세요.</p>
+            <button
+              id="quizQuestionStarBtn"
+              type="button"
+              class="no-print shrink-0 px-3 py-1 rounded-full text-xs font-bold border border-[#E9E3FA] bg-white text-slate-500 hover:text-[#DB2777] transition cursor-pointer"
+            >
+              ☆ 별표
+            </button>
+          </div>
+
+          <div
+            id="questionSentenceBox"
+            class="wide-reading-flow w-full text-base sm:text-xl font-semibold text-slate-900 leading-relaxed sm:leading-loose bg-[#F8F7FC] border border-[#E9E3FA] rounded-2xl p-4 sm:p-6"
+          ></div>
+
+          <p id="questionSourceTag" class="text-xs text-slate-400 text-right"></p>
+
+          <div id="choicesContainer" class="grid grid-cols-1 gap-3"></div>
+
+          <div id="feedbackBox" class="hidden mt-6 w-full rounded-2xl border p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div id="feedbackTitle" class="text-sm sm:text-base font-bold mb-1"></div>
+                <p id="feedbackMeaning" class="wide-reading-flow text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="feedbackWordPill" class="px-3 py-1 rounded-xl text-xs font-bold bg-white border border-[#E9E3FA] text-slate-800"></span>
+                <button
+                  id="feedbackStarBtn"
+                  type="button"
+                  class="no-print px-2.5 py-1 rounded-xl text-xs font-bold border border-[#E9E3FA] bg-white text-slate-500 hover:text-[#DB2777] cursor-pointer"
+                >
+                  ☆
+                </button>
+              </div>
+            </div>
+            <div class="wide-reading-flow mt-3 pt-3 border-t border-slate-200/70 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <span class="font-bold text-slate-800">해설: </span>
+              <span id="feedbackFullText"></span>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[#EFEAFD] flex items-center justify-between gap-3">
+            <button
+              id="prevBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl border border-[#E9E3FA] bg-white hover:bg-[#F8F7FC] disabled:opacity-40 disabled:pointer-events-none text-xs sm:text-sm font-bold text-slate-700 transition cursor-pointer"
+            >
+              ← 이전 문제
+            </button>
+
+            <button
+              id="nextBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-pastel-sm transition cursor-pointer"
+            >
+              다음 문제 →
+            </button>
+          </div>
+        </section>
+
+        <section id="summaryCard" class="hidden pastel-card rounded-3xl p-6 sm:p-10 space-y-6 animate-fade-up">
+          <div class="text-center space-y-2">
+            <h2 id="summaryMainTitle" class="text-2xl sm:text-3xl font-bold text-slate-900">퀴즈 결과</h2>
+            <p id="summarySubtitle" class="wide-reading-flow text-xs sm:text-sm text-slate-600"></p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+            <div class="rounded-2xl bg-[#F8F7FC] border border-[#E9E3FA] p-4 text-center">
+              <div class="text-xs text-slate-500 mb-1">총 문항</div>
+              <div id="summaryTotal" class="text-xl font-bold text-slate-900">0문항</div>
+            </div>
+            <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 text-center">
+              <div class="text-xs text-emerald-700 mb-1">정답</div>
+              <div id="summaryCorrect" class="text-xl font-bold text-emerald-600">0개</div>
+            </div>
+            <div class="rounded-2xl bg-[#FFF5F8] border border-[#FECDD9] p-4 text-center">
+              <div class="text-xs text-[#DB2777] mb-1">정답률</div>
+              <div id="summaryAccuracy" class="text-xl font-bold text-[#DB2777]">0%</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button
+              id="retryWrongBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              틀린 문제 다시 풀기 (<span id="wrongCountLabel">0</span>)
+            </button>
+            <button
+              id="retryAllBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              전체 다시 풀기
+            </button>
+            <button
+              id="reviewQuestionsBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl border border-[#E9E3FA] bg-white hover:bg-[#F8F7FC] text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              1번부터 보기
+            </button>
+          </div>
+
+          <div id="resultSheetGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 border-t border-[#EFEAFD]"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 3. 내 단어장 뷰 -->
+    <section id="studyView" class="hidden space-y-5 animate-fade-up">
+      <div id="emptyStudyState" class="hidden pastel-card rounded-3xl p-8 text-center space-y-4">
+        <p class="text-lg font-bold text-slate-900">저장된 단어가 아직 없어요</p>
+        <p class="wide-reading-flow text-xs sm:text-sm text-slate-500">프린트 사진을 올리거나 샘플 세트를 열면 단어장이 만들어져요.</p>
+        <button
+          id="goUploadFromEmptyStudyBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white text-sm font-bold cursor-pointer"
+        >
+          사진 올리기로 이동 →
+        </button>
+      </div>
+
+      <div id="activeStudyContainer" class="space-y-4">
+        <div class="pastel-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="studyHeaderTitle" class="text-lg sm:text-xl font-bold text-slate-900">내 단어장</h2>
+              <p id="studyHeaderSub" class="wide-reading-flow text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+            </div>
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <button
+                id="copyVocabListBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#6D58E5] border border-[#E9E3FA] text-xs font-bold cursor-pointer"
+              >
+                단어장 복사
+              </button>
+              <button
+                id="printStudyBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-[#FFF5F8] hover:bg-[#FFE4EC] text-[#DB2777] border border-[#FECDD9] text-xs font-bold cursor-pointer"
+              >
+                인쇄 / PDF 저장
+              </button>
+              <button
+                id="backToQuizFromStudyBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white text-xs font-bold cursor-pointer"
+              >
+                퀴즈로 →
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EFEAFD]">
+            <input
+              id="studySearchInput"
+              type="search"
+              placeholder="번호, 단어, 한자, 뜻풀이, 예문 검색..."
+              class="wide-reading-flow flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+            />
+            <div class="no-print flex items-center gap-1 bg-[#F6F3FC] p-1 rounded-xl border border-[#E9E3FA]">
+              <button id="filterAllWordsBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-[#6D58E5] shadow-pastel-sm cursor-pointer">전체</button>
+              <button id="filterStarredWordsBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+                별표 단어만 (<span id="starredFilterCount">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="studyListContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- 4. 인쇄 미리보기 / PDF 저장 모달 -->
+    <div
+      id="printPreviewModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="printModalTitle"
+      class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div id="printPreviewSheet" class="bg-white w-full max-w-3xl max-h-[88vh] rounded-3xl border-2 border-[#E9E3FA] shadow-2xl flex flex-col overflow-hidden animate-fade-up">
+        <div class="no-print px-6 py-4 bg-[#F8F7FC] border-b border-[#E9E3FA] flex flex-wrap items-center justify-between gap-3">
+          <h3 id="printModalTitle" class="text-base sm:text-lg font-bold text-slate-900">인쇄 미리보기</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="modalDirectPrintBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white text-xs font-bold cursor-pointer"
+            >
+              바로 인쇄 / PDF
+            </button>
+            <button
+              id="modalCopySheetBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-[#EDE9FE] text-[#6D58E5] border border-[#E9E3FA] text-xs font-bold cursor-pointer"
+            >
+              학습지 복사
+            </button>
+            <button
+              id="modalOpenStandaloneBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFF5F8] text-[#DB2777] border border-[#FECDD9] text-xs font-bold cursor-pointer"
+            >
+              새 창에서 열기
+            </button>
+            <button
+              id="closePrintModalBtn"
+              type="button"
+              class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-[#E9E3FA] text-xs font-bold cursor-pointer"
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+        <div id="printSheetBody" class="p-6 overflow-y-auto space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+  <!-- 5. 어휘팅 회원 로그인 / 회원가입 모달                       -->
+  <!-- ========================================================= -->
+  <div
+    id="authModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="authModalTitle"
+    class="no-print hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+  >
+    <div class="bg-white w-full max-w-md rounded-3xl border-2 border-[#E9E3FA] shadow-2xl overflow-hidden animate-fade-up">
+      <div class="px-6 py-5 bg-gradient-to-r from-[#F8F7FC] via-[#FFF5F8] to-[#F2F7FD] border-b border-[#E9E3FA] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-gradient-to-br from-[#8B7CF6] to-[#FB7196] text-white text-sm font-bold shadow-pastel-sm">
+            팅🍓
+          </span>
+          <div>
+            <h2 id="authModalTitle" class="text-lg font-bold text-slate-900">어휘팅 회원 라운지</h2>
+            <p class="reading-font text-xs text-slate-500">아이디로 로그인하면 단어장·풀이 기록이 언제든 이어져요</p>
+          </div>
+        </div>
+        <button
+          id="closeAuthModalBtn"
+          type="button"
+          class="px-2.5 py-1 rounded-xl bg-white hover:bg-slate-100 border border-[#E9E3FA] text-slate-600 text-xs font-bold transition cursor-pointer"
+        >
+          닫기
+        </button>
+      </div>
+
+      <!-- 로그인 / 회원가입 모드 전환 탭 -->
+      <div class="px-6 pt-5">
+        <div class="grid grid-cols-2 gap-1.5 bg-[#F6F3FC] p-1.5 rounded-2xl border border-[#E9E3FA]">
+          <button
+            id="authModeLoginTab"
+            type="button"
+            class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#6D58E5] shadow-pastel-sm transition cursor-pointer"
+          >
+            로그인
+          </button>
+          <button
+            id="authModeSignupTab"
+            type="button"
+            class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer"
+          >
+            회원가입
+          </button>
+        </div>
+      </div>
+
+      <form id="authForm" class="p-6 space-y-4" novalidate>
+        <div>
+          <label for="authUsernameInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+            아이디 (영문, 숫자, 한글 2~16자)
+          </label>
+          <input
+            id="authUsernameInput"
+            type="text"
+            autocomplete="username"
+            placeholder="예: strawberry_study"
+            class="reading-font w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+          />
+        </div>
+
+        <div id="authNicknameField" class="hidden">
+          <label for="authNicknameInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+            닉네임 (선택 · 비워두면 아이디로 표시돼요)
+          </label>
+          <input
+            id="authNicknameInput"
+            type="text"
+            placeholder="예: 딸기우유공부왕"
+            class="reading-font w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+          />
+        </div>
+
+        <div>
+          <label for="authPasswordInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+            비밀번호 (4자 이상)
+          </label>
+          <input
+            id="authPasswordInput"
+            type="password"
+            autocomplete="current-password"
+            placeholder="비밀번호를 입력해 주세요"
+            class="reading-font w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+          />
+        </div>
+
+        <div id="authPasswordConfirmField" class="hidden">
+          <label for="authPasswordConfirmInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+            비밀번호 확인
+          </label>
+          <input
+            id="authPasswordConfirmInput"
+            type="password"
+            autocomplete="new-password"
+            placeholder="비밀번호를 한 번 더 입력해 주세요"
+            class="reading-font w-full px-3.5 py-2.5 rounded-xl bg-[#F8F7FC] border border-[#E9E3FA] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6] focus:bg-white transition"
+          />
+        </div>
+
+        <p id="authErrorMsg" class="hidden wide-reading-flow text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></p>
+
+        <button
+          id="authSubmitBtn"
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#8B7CF6] via-[#A87DF5] to-[#FB7196] hover:opacity-95 active:scale-[0.97] disabled:opacity-50 text-white text-sm font-bold shadow-pastel-sm transition cursor-pointer"
+        >
+          로그인하고 내 기록 불러오기
+        </button>
+
+        <div class="pt-2 border-t border-[#EFEAFD] flex items-center justify-between text-[11px] text-slate-400">
+          <span id="cloudAccountStatusText">어휘팅 회원 DB 연결 준비 중...</span>
+          <span id="registeredMemberCountText" class="font-bold text-[#6D58E5]"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 하단 푸터 -->
+  <footer class="relative z-10 border-t border-[#E9E3FA] bg-white/80 backdrop-blur-sm py-5 mt-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p class="font-bold text-[#6D58E5]">어휘팅 (VocabTing) 🍓 — 프린트 사진 기반 5지선다 어휘 퀴즈</p>
+      <p class="reading-font">단축키: 1~5 보기 선택 · Enter 다음 문제</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      onSnapshot,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    /**
+     * ============================================================================
+     * 1. 어휘팅 샘플 세트 (예비고1 필수어휘 31~45번)
+     * ============================================================================
+     */
+    const SAMPLE_VOCAB_SET = {
+      id: 'sample-set-31-45',
+      title: '어휘팅 샘플 세트 · 필수어휘 31~45번',
+      createdAt: new Date().toISOString(),
+      modeLabel: '새 예문 · 예문 90% / 뜻풀이 10%',
+      vocabulary: [
+        {
+          num: 31,
+          word: '고초',
+          hanja: '苦楚',
+          pos: '명사',
+          definitions: ['괴로움과 어려움을 아울러 이르는 말.'],
+          examples: [
+            {
+              context: '역사·서사 문맥',
+              sentence: '낯선 타국에서 홀로 생계를 이어 가며 그가 겪은 온갖 [     ]는 훗날 자서전의 밑거름이 되었다.',
+              answerSurface: '고초',
+              distractors: ['고취', '공명', '난점', '담화'],
+              explanation: '타국에서 홀로 생계를 이어 가며 겪은 ‘괴로움과 어려움’을 뜻하므로 명사 ‘고초’가 적절합니다.',
+            },
+            {
+              context: '현대 일상 문맥',
+              sentence: '폭설로 산간 마을의 도로가 사흘간 통제되면서 주민들이 식수와 생필품 부족으로 큰 [     ]를 겪었다.',
+              answerSurface: '고초',
+              distractors: ['당부', '공정', '공인', '당위성'],
+              explanation: '식수와 생필품 부족으로 겪는 ‘괴로움과 어려움’을 나타내므로 ‘고초’가 문맥에 부합합니다.',
+            },
+          ],
+        },
+        {
+          num: 32,
+          word: '고취',
+          hanja: '鼓吹',
+          pos: '명사',
+          definitions: [
+            '힘을 내도록 격려하여 용기를 북돋움.',
+            '의견이나 사상 따위를 열렬히 주장하여 불어넣음.',
+          ],
+          examples: [
+            {
+              context: '사회·문화 비문학 문맥',
+              sentence: '청소년 독서 캠페인은 단순히 책을 많이 읽게 하는 것을 넘어 능동적인 탐구 정신을 [     ]하는 데 목적이 있다.',
+              answerSurface: '고취',
+              distractors: ['공유', '공인', '당부', '당면'],
+              explanation: '능동적인 탐구 정신을 열렬히 불어넣고 북돋운다는 의미이므로 ‘고취(하는)’가 가장 적절합니다.',
+            },
+            {
+              context: '현대 일상·교육 문맥',
+              sentence: '감독은 결승전을 앞둔 선수들의 도전 의식을 [     ]하고자 라커룸에서 진심 어린 격려의 말을 건넸다.',
+              answerSurface: '고취',
+              distractors: ['공유', '당면', '당부', '공인'],
+              explanation: '선수들이 힘을 내도록 격려하여 도전 의식을 북돋운다는 뜻이므로 ‘고취(하고자)’가 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 33,
+          word: '공명',
+          hanja: '功名',
+          pos: '명사',
+          definitions: ['공을 세워서 자기의 이름을 널리 드러냄. 또는 그 이름.'],
+          examples: [
+            {
+              context: '고전·문학 감상 문맥',
+              sentence: '작품 속 은자는 세속의 부귀와 [     ]에 연연하지 않고 자연 속에서 유유자적하는 삶의 태도를 지향한다.',
+              answerSurface: '공명',
+              distractors: ['고초', '난점', '담화', '당위성'],
+              explanation: '‘부귀’와 대구를 이루며 공을 세워 이름을 널리 드러내는 세속적 가치를 뜻하므로 ‘공명’이 적절합니다.',
+            },
+            {
+              context: '역사·인문 비문학 문맥',
+              sentence: '젊은 장수는 전장에서 큰 공을 세워 후세에 [     ]을 남기겠다는 일념으로 치열한 전투를 지휘했다.',
+              answerSurface: '공명',
+              distractors: ['당부', '공정', '고취', '공인'],
+              explanation: '공을 세워 자기 이름을 널리 드러낸다는 뜻이므로 ‘공명’이 가장 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 34,
+          word: '공유하다',
+          hanja: '共有하다',
+          pos: '동사',
+          definitions: ['두 사람 이상이 한 물건을 공동으로 소유하거나 이용하다.'],
+          examples: [
+            {
+              context: '경제·사회 비문학 문맥',
+              sentence: '최근 도심에서는 자동차나 사무 공간을 여러 사람이 함께 [     ]하는 소비 문화가 빠르게 확산되고 있다.',
+              answerSurface: '공유',
+              distractors: ['고취', '공인', '당면', '당부'],
+              explanation: '두 사람 이상이 한 물건이나 공간을 공동으로 소유하거나 이용한다는 의미이므로 ‘공유(하는)’가 적절합니다.',
+            },
+            {
+              context: '현대 일상·협업 문맥',
+              sentence: '동아리 부원들은 실험 과정에서 수집한 기초 데이터를 클라우드 폴더에 올려 실시간으로 [     ]했다.',
+              answerSurface: '공유',
+              distractors: ['공인', '고취', '당부', '당면'],
+              explanation: '기초 데이터를 구성원들이 공동으로 이용했다는 뜻이므로 ‘공유(했다)’가 자연스럽습니다.',
+            },
+          ],
+        },
+        {
+          num: 35,
+          word: '공인',
+          hanja: '公認',
+          pos: '명사',
+          definitions: ['국가나 공공 단체 또는 사회단체 등이 어느 행위나 물건에 대하여 인정함.'],
+          examples: [
+            {
+              context: '사회·제도 비문학 문맥',
+              sentence: '해당 자격증은 관련 학회의 엄격한 심사를 거쳐 국가로부터 그 전문성을 [     ]받은 공식 인증서이다.',
+              answerSurface: '공인',
+              distractors: ['공유', '고취', '당부', '당면'],
+              explanation: '국가나 공공 단체가 어떤 행위나 자격에 대하여 공식적으로 인정한다는 뜻이므로 ‘공인(받은)’이 알맞습니다.',
+            },
+            {
+              context: '현대 일상·스포츠 문맥',
+              sentence: '이번 마라톤 대회에서 수립된 기록은 국제 육상 연맹의 규정을 충족하여 세계 신기록으로 정식 [     ]되었다.',
+              answerSurface: '공인',
+              distractors: ['공유', '고취', '당면', '당부'],
+              explanation: '국제 연맹이라는 공공 단체가 기록을 공식 인정했다는 문맥이므로 ‘공인(되었다)’이 적절합니다.',
+            },
+          ],
+        },
+        {
+          num: 36,
+          word: '공정',
+          hanja: '工程',
+          pos: '명사',
+          definitions: [
+            '일이 진척되는 과정이나 정도.',
+            '한 제품이 완성되기까지 거쳐야 하는 하나하나의 작업 단계.',
+          ],
+          examples: [
+            {
+              context: '과학·기술 비문학 문맥',
+              sentence: '친환경 섬유 기업은 염색 단계에서 발생하는 폐수를 줄이기 위해 전체 생산 [     ]을 전면 개편하였다.',
+              answerSurface: '공정',
+              distractors: ['난점', '담화', '고초', '공명'],
+              explanation: '제품이 완성되기까지 거쳐야 하는 하나하나의 작업 단계를 의미하므로 ‘공정’이 정확합니다.',
+            },
+            {
+              context: '현대 일상·산업 문맥',
+              sentence: '장마철에도 실내 마감 작업을 병행한 덕분에 새 도서관 건립 공사는 예정된 [     ]대로 순조롭게 진행 중이다.',
+              answerSurface: '공정',
+              distractors: ['당위성', '당부', '고취', '낭군'],
+              explanation: '일이 진척되는 과정이나 정도를 나타내므로 ‘공정’이 문맥에 맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 37,
+          word: '낙후되다',
+          hanja: '落後되다',
+          pos: '동사',
+          definitions: ['기술이나 문화, 생활 따위의 수준이 일정한 기준에 미치지 못하고 뒤떨어지게 되다.'],
+          examples: [
+            {
+              context: '사회·지리 비문학 문맥',
+              sentence: '지방 자치 단체는 교통망이 [     ] 외곽 지역의 정주 여건을 개선하기 위해 광역 버스 노선을 신설했다.',
+              answerSurface: '낙후된',
+              distractors: ['당면한', '남루한', '다채로운', '공유한'],
+              explanation: '교통망이나 생활 기반 수준이 일정한 기준에 미치지 못하고 뒤떨어졌다는 의미이므로 ‘낙후된’이 적절합니다.',
+            },
+            {
+              context: '역사·경제 비문학 문맥',
+              sentence: '산업 기반이 [     ] 상태에서 급속한 도시화가 진행되면서 주거 환경과 위생 시설의 부족 문제가 불거졌다.',
+              answerSurface: '낙후된',
+              distractors: ['남루한', '다채로운', '당면한', '공인된'],
+              explanation: '기술이나 산업 수준이 뒤떨어져 있는 상태를 가리키므로 ‘낙후된’이 가장 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 38,
+          word: '난점',
+          hanja: '難點',
+          pos: '명사',
+          definitions: ['곤란한 점.'],
+          examples: [
+            {
+              context: '과학·기술 비문학 문맥',
+              sentence: '차세대 배터리는 충전 속도가 빠르지만 제조 단가가 지나치게 높다는 [     ] 때문에 상용화가 지연되고 있다.',
+              answerSurface: '난점',
+              distractors: ['공정', '담화', '공명', '당부'],
+              explanation: '제조 단가가 높다는 ‘곤란한 점’을 뜻하므로 명사 ‘난점’이 적절합니다.',
+            },
+            {
+              context: '현대 일상·토론 문맥',
+              sentence: '두 기관의 이해관계가 첨예하게 엇갈려 협상이 교착 상태에 빠졌으나, 실무진의 중재로 핵심 [     ]을 해소했다.',
+              answerSurface: '난점',
+              distractors: ['낭군', '고초', '당위성', '고취'],
+              explanation: '협상 과정에서 부딪힌 ‘곤란한 점’을 해결했다는 뜻이므로 ‘난점’이 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 39,
+          word: '남루하다',
+          hanja: '襤褸하다',
+          pos: '형용사',
+          definitions: ['옷 따위가 낡아 해지고 차림새가 너저분하다.'],
+          examples: [
+            {
+              context: '현대 소설·서사 문맥',
+              sentence: '오랜 산행 끝에 산장에 도착한 등산객은 흙먼지가 묻어 [     ] 행색이었지만 눈빛만큼은 생기로 가득했다.',
+              answerSurface: '남루한',
+              distractors: ['다채로운', '낙후된', '당면한', '공정한'],
+              explanation: '옷 따위가 낡고 차림새가 너저분한 모습을 묘사하므로 형용사 활용형 ‘남루한’이 적절합니다.',
+            },
+            {
+              context: '고전·역사 서사 문맥',
+              sentence: '암행어사는 백성들의 실상을 살피기 위해 일부러 기운 자국이 선명한 [     ] 도포를 걸치고 저잣거리에 나섰다.',
+              answerSurface: '남루한',
+              distractors: ['다채로운', '당면한', '낙후된', '당부한'],
+              explanation: '기운 자국이 있을 정도로 옷이 낡고 차림새가 초라하다는 의미이므로 ‘남루한’이 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 40,
+          word: '낭군',
+          hanja: '郞君',
+          pos: '명사',
+          definitions: ['예전에, 젊은 여자가 자기 남편이나 연인을 부르던 말.'],
+          examples: [
+            {
+              context: '고전 시가·문학 문맥',
+              sentence: '이별의 정한을 노래한 고전 시가에서 화자는 먼 길을 떠난 [     ]이 무사히 돌아오기만을 밤낮으로 기원한다.',
+              answerSurface: '낭군',
+              distractors: ['공명', '담화', '고초', '난점'],
+              explanation: '예전에 젊은 여자가 자기 남편이나 연인을 부르던 말이므로 ‘낭군’이 적절합니다.',
+            },
+            {
+              context: '고전 소설·서사 문맥',
+              sentence: '여주인공은 과거 급제를 위해 한양으로 떠나는 [     ]의 소매를 붙잡고 부디 몸조심하라며 눈물을 삼켰다.',
+              answerSurface: '낭군',
+              distractors: ['공정', '공인', '당부', '당위성'],
+              explanation: '고전 소설 속에서 아내가 남편을 부르는 호칭이므로 ‘낭군’이 가장 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 41,
+          word: '다채롭다',
+          hanja: '多彩롭다',
+          pos: '형용사',
+          definitions: ['여러 가지 색채나 형태, 종류 따위가 한데 어울리어 호화스럽다.'],
+          examples: [
+            {
+              context: '예술·문화 비문학 문맥',
+              sentence: '이번 지역 예술제에서는 전통 국악 공연부터 미디어 아트 전시까지 [     ] 볼거리가 마련되어 관람객의 호응을 얻었다.',
+              answerSurface: '다채로운',
+              distractors: ['남루한', '낙후된', '당면한', '당부한'],
+              explanation: '여러 가지 형태와 종류의 볼거리가 한데 어우러졌다는 뜻이므로 ‘다채로운’이 적절합니다.',
+            },
+            {
+              context: '현대 일상·수필 문맥',
+              sentence: '해 질 녘 수평선 위로 붉은빛과 보랏빛이 어우러지며 연출하는 [     ] 색채의 향연은 보는 이의 탄성을 자아냈다.',
+              answerSurface: '다채로운',
+              distractors: ['남루한', '당면한', '낙후된', '공유한'],
+              explanation: '여러 가지 색채가 한데 어울려 아름답다는 의미이므로 ‘다채로운’이 정확합니다.',
+            },
+          ],
+        },
+        {
+          num: 42,
+          word: '담화',
+          hanja: '談話',
+          pos: '명사',
+          definitions: [
+            '한 단체나 공적인 자리에 있는 사람이 어떤 문제에 대한 견해나 태도를 밝히는 말.',
+            '둘 이상의 문장이 연속되어 이루어지는 말의 단위.',
+          ],
+          examples: [
+            {
+              context: '언어·국어 문법 비문학 문맥',
+              sentence: '화자와 청자가 처한 맥락을 고려해야 지시어나 생략된 성분이 포함된 [     ]의 정확한 의미를 파악할 수 있다.',
+              answerSurface: '담화',
+              distractors: ['공정', '난점', '고초', '공명'],
+              explanation: '둘 이상의 문장이 연속되어 이루어지는 의사소통의 말 단위를 뜻하므로 ‘담화’가 적절합니다.',
+            },
+            {
+              context: '사회·시사 문맥',
+              sentence: '환경부 장관은 기후 위기 대응 정책의 추진 방향을 설명하는 공식 [     ]를 발표하고 시민들의 협조를 요청했다.',
+              answerSurface: '담화',
+              distractors: ['당부', '낭군', '당위성', '고취'],
+              explanation: '공적인 자리에 있는 인물이 어떤 문제에 대한 견해나 태도를 밝히는 말이므로 ‘담화’가 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 43,
+          word: '당면하다',
+          hanja: '當面하다',
+          pos: '동사',
+          definitions: ['바로 눈앞에 당하다.'],
+          examples: [
+            {
+              context: '사회·정책 비문학 문맥',
+              sentence: '고령화 사회로 접어들면서 우리 사회가 [     ] 가장 시급한 과제는 노인 빈곤 문제와 돌봄 공백을 해소하는 일이다.',
+              answerSurface: '당면한',
+              distractors: ['낙후된', '남루한', '다채로운', '공인된'],
+              explanation: '바로 눈앞에 닥친 시급한 과제라는 의미이므로 ‘당면한’이 가장 적절합니다.',
+            },
+            {
+              context: '현대 일상·진로 문맥',
+              sentence: '진로 선택의 기로에 [     ] 학생들은 자신의 적성과 흥미를 객관적으로 점검하는 시간을 가질 필요가 있다.',
+              answerSurface: '당면한',
+              distractors: ['다채로운', '남루한', '낙후된', '공유한'],
+              explanation: '진로 선택이라는 상황을 바로 눈앞에 맞이했다는 뜻이므로 ‘당면한’이 알맞습니다.',
+            },
+          ],
+        },
+        {
+          num: 44,
+          word: '당부',
+          hanja: '當付',
+          pos: '명사',
+          definitions: ['말로 단단히 부탁함. 또는 그런 부탁.'],
+          examples: [
+            {
+              context: '현대 일상·학교 문맥',
+              sentence: '담임 선생님은 현장 체험 학습을 떠나기 전 안전 수칙을 철저히 지켜 달라는 [     ]의 말씀을 거듭 전하셨다.',
+              answerSurface: '당부',
+              distractors: ['담화', '공명', '난점', '고초'],
+              explanation: '안전 수칙을 지켜 달라고 말로 단단히 부탁하는 것을 가리키므로 ‘당부’가 적절합니다.',
+            },
+            {
+              context: '인문·서사 문맥',
+              sentence: '원로 학자는 후배 연구자들에게 단기적인 성과에 조급해하지 말고 기초 학문에 매진해 달라고 간곡히 [     ]했다.',
+              answerSurface: '당부',
+              distractors: ['고취', '공인', '공유', '당면'],
+              explanation: '말로 단단히 부탁했다는 문맥이므로 ‘당부(했다)’가 자연스럽습니다.',
+            },
+          ],
+        },
+        {
+          num: 45,
+          word: '당위성',
+          hanja: '當爲性',
+          pos: '명사',
+          definitions: ['마땅히 그렇게 하거나 되어야 할 성질.'],
+          examples: [
+            {
+              context: '윤리·논술 비문학 문맥',
+              sentence: '토론에서 입론자는 제안한 정책이 실현 가능하다는 점뿐만 아니라 왜 추진되어야 하는지에 대한 [     ]을 논증해야 한다.',
+              answerSurface: '당위성',
+              distractors: ['난점', '공정', '담화', '고초'],
+              explanation: '마땅히 그렇게 하거나 되어야 할 성질을 뜻하므로 ‘당위성’이 문맥에 정확히 들어맞습니다.',
+            },
+            {
+              context: '사회·환경 비문학 문맥',
+              sentence: '미래 세대에게 온전한 생태계를 물려주어야 한다는 환경 보전의 [     ]에 대해서는 대다수 시민이 깊이 공감하고 있다.',
+              answerSurface: '당위성',
+              distractors: ['공명', '당부', '고취', '낭군'],
+              explanation: '마땅히 그렇게 해야 할 성질을 나타내는 철학·사회적 어휘인 ‘당위성’이 적절합니다.',
+            },
+          ],
+        },
+      ],
+    };
+
+    /**
+     * ============================================================================
+     * 2. 상태 및 회원 클라우드 동기화 + 로컬 폴백 관리
+     * ============================================================================
+     */
+    const STORAGE_SETS_KEY = 'eohwiting_saved_quiz_sets_v1';
+    const STORAGE_PROGRESS_KEY = 'eohwiting_quiz_progress_v1';
+    const STORAGE_STARRED_KEY = 'eohwiting_starred_words_v1';
+    const STORAGE_LOCAL_ACCOUNTS_KEY = 'eohwiting_local_accounts_v1';
+    const STORAGE_ACTIVE_SESSION_KEY = 'eohwiting_active_member_v1';
+
+    const state = {
+      activeTab: 'upload',
+      uploadedImages: [],
+      currentSet: null,
+      questions: [],
+      currentIndex: 0,
+      answers: {},
+      isSummaryView: false,
+      isGenerating: false,
+      starredWords: [],
+      studyFilterMode: 'all',
+      studySearchQuery: '',
+      printSourceType: 'study',
+      // 회원 계정 및 클라우드 동기화 상태
+      authMode: 'login', // 'login' | 'signup'
+      currentUserAccount: null, // { username, nickname, createdAt }
+      cloudReady: false,
+      firebaseUser: null,
+      allRegisteredIds: new Set(),
+      syncDebounceTimer: null,
+    };
+
+    const els = {
+      uploadView: document.getElementById('uploadView'),
+      quizView: document.getElementById('quizView'),
+      activeSetBadge: document.getElementById('activeSetBadge'),
+      tabUploadBtn: document.getElementById('tabUploadBtn'),
+      tabQuizBtn: document.getElementById('tabQuizBtn'),
+      tabStudyBtn: document.getElementById('tabStudyBtn'),
+      navQuizCountPill: document.getElementById('navQuizCountPill'),
+      navVocabCountPill: document.getElementById('navVocabCountPill'),
+
+      openAuthModalBtn: document.getElementById('openAuthModalBtn'),
+      loggedInAccountPill: document.getElementById('loggedInAccountPill'),
+      accountSyncDot: document.getElementById('accountSyncDot'),
+      loggedInUsernameText: document.getElementById('loggedInUsernameText'),
+      logoutAccountBtn: document.getElementById('logoutAccountBtn'),
+
+      authModal: document.getElementById('authModal'),
+      closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+      authModeLoginTab: document.getElementById('authModeLoginTab'),
+      authModeSignupTab: document.getElementById('authModeSignupTab'),
+      authForm: document.getElementById('authForm'),
+      authUsernameInput: document.getElementById('authUsernameInput'),
+      authNicknameField: document.getElementById('authNicknameField'),
+      authNicknameInput: document.getElementById('authNicknameInput'),
+      authPasswordInput: document.getElementById('authPasswordInput'),
+      authPasswordConfirmField: document.getElementById('authPasswordConfirmField'),
+      authPasswordConfirmInput: document.getElementById('authPasswordConfirmInput'),
+      authErrorMsg: document.getElementById('authErrorMsg'),
+      authSubmitBtn: document.getElementById('authSubmitBtn'),
+      cloudAccountStatusText: document.getElementById('cloudAccountStatusText'),
+      registeredMemberCountText: document.getElementById('registeredMemberCountText'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      uploadedFilesGrid: document.getElementById('uploadedFilesGrid'),
+      quizTitleInput: document.getElementById('quizTitleInput'),
+      questionCountSelect: document.getElementById('questionCountSelect'),
+      exampleRatioText: document.getElementById('exampleRatioText'),
+      defRatioText: document.getElementById('defRatioText'),
+      ratioSlider: document.getElementById('ratioSlider'),
+      fullDefNotice: document.getElementById('fullDefNotice'),
+      ignoreHandwritingCheck: document.getElementById('ignoreHandwritingCheck'),
+      generateQuizBtn: document.getElementById('generateQuizBtn'),
+      loadingPanel: document.getElementById('loadingPanel'),
+      loadingStepTitle: document.getElementById('loadingStepTitle'),
+      loadingProgressBar: document.getElementById('loadingProgressBar'),
+      loadingStepSub: document.getElementById('loadingStepSub'),
+      savedCountBadge: document.getElementById('savedCountBadge'),
+      savedQuizzesList: document.getElementById('savedQuizzesList'),
+      loadSampleBtn: document.getElementById('loadSampleBtn'),
+      emptyQuizState: document.getElementById('emptyQuizState'),
+      activeQuizContainer: document.getElementById('activeQuizContainer'),
+      goUploadFromEmptyQuizBtn: document.getElementById('goUploadFromEmptyQuizBtn'),
+
+      questionCounter: document.getElementById('questionCounter'),
+      questionTypeBadge: document.getElementById('questionTypeBadge'),
+      scoreCorrect: document.getElementById('scoreCorrect'),
+      scoreWrong: document.getElementById('scoreWrong'),
+      scoreRate: document.getElementById('scoreRate'),
+      progressBar: document.getElementById('progressBar'),
+      questionNavPills: document.getElementById('questionNavPills'),
+      reshuffleCurrentQuizBtn: document.getElementById('reshuffleCurrentQuizBtn'),
+      printQuizBtn: document.getElementById('printQuizBtn'),
+
+      quizCard: document.getElementById('quizCard'),
+      questionPrompt: document.getElementById('questionPrompt'),
+      quizQuestionStarBtn: document.getElementById('quizQuestionStarBtn'),
+      questionSentenceBox: document.getElementById('questionSentenceBox'),
+      questionSourceTag: document.getElementById('questionSourceTag'),
+      choicesContainer: document.getElementById('choicesContainer'),
+
+      feedbackBox: document.getElementById('feedbackBox'),
+      feedbackTitle: document.getElementById('feedbackTitle'),
+      feedbackMeaning: document.getElementById('feedbackMeaning'),
+      feedbackStarBtn: document.getElementById('feedbackStarBtn'),
+      feedbackWordPill: document.getElementById('feedbackWordPill'),
+      feedbackFullText: document.getElementById('feedbackFullText'),
+
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+
+      summaryCard: document.getElementById('summaryCard'),
+      summaryMainTitle: document.getElementById('summaryMainTitle'),
+      summarySubtitle: document.getElementById('summarySubtitle'),
+      summaryTotal: document.getElementById('summaryTotal'),
+      summaryCorrect: document.getElementById('summaryCorrect'),
+      summaryAccuracy: document.getElementById('summaryAccuracy'),
+      wrongCountLabel: document.getElementById('wrongCountLabel'),
+      retryWrongBtn: document.getElementById('retryWrongBtn'),
+      retryAllBtn: document.getElementById('retryAllBtn'),
+      reviewQuestionsBtn: document.getElementById('reviewQuestionsBtn'),
+      resultSheetGrid: document.getElementById('resultSheetGrid'),
+
+      studyView: document.getElementById('studyView'),
+      emptyStudyState: document.getElementById('emptyStudyState'),
+      activeStudyContainer: document.getElementById('activeStudyContainer'),
+      goUploadFromEmptyStudyBtn: document.getElementById('goUploadFromEmptyStudyBtn'),
+      studyHeaderTitle: document.getElementById('studyHeaderTitle'),
+      studyHeaderSub: document.getElementById('studyHeaderSub'),
+      printStudyBtn: document.getElementById('printStudyBtn'),
+      copyVocabListBtn: document.getElementById('copyVocabListBtn'),
+      backToQuizFromStudyBtn: document.getElementById('backToQuizFromStudyBtn'),
+      studySearchInput: document.getElementById('studySearchInput'),
+      filterAllWordsBtn: document.getElementById('filterAllWordsBtn'),
+      filterStarredWordsBtn: document.getElementById('filterStarredWordsBtn'),
+      starredFilterCount: document.getElementById('starredFilterCount'),
+      studyListContainer: document.getElementById('studyListContainer'),
+
+      printPreviewModal: document.getElementById('printPreviewModal'),
+      printPreviewSheet: document.getElementById('printPreviewSheet'),
+      printModalTitle: document.getElementById('printModalTitle'),
+      printSheetBody: document.getElementById('printSheetBody'),
+      modalDirectPrintBtn: document.getElementById('modalDirectPrintBtn'),
+      modalCopySheetBtn: document.getElementById('modalCopySheetBtn'),
+      modalOpenStandaloneBtn: document.getElementById('modalOpenStandaloneBtn'),
+      closePrintModalBtn: document.getElementById('closePrintModalBtn'),
+
+      toastBanner: document.getElementById('toastBanner'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastTitle: document.getElementById('toastTitle'),
+      toastMessage: document.getElementById('toastMessage'),
+      toastCloseBtn: document.getElementById('toastCloseBtn'),
+    };
+
+    let db = null;
+    let auth = null;
+    const appId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'eohwiting-app';
+
+    async function hashPasswordText(password, salt = '') {
+      try {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(`${salt}::${password}::eohwiting_v1`);
+        if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+          const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch {
+        // 폴백 해시 사용
+      }
+      let h = 2166136261;
+      const str = `${salt}::${password}::eohwiting_v1`;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return `fallback_${(h >>> 0).toString(16)}`;
+    }
+
+    function normalizeUsername(raw) {
+      return String(raw || '').trim().toLowerCase();
+    }
+
+    function getLocalAccountsStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_LOCAL_ACCOUNTS_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalAccountsStore(store) {
+      try {
+        localStorage.setItem(STORAGE_LOCAL_ACCOUNTS_KEY, JSON.stringify(store));
+      } catch {
+        // 무시
+      }
+    }
+
+    function updateAccountHeaderUI() {
+      if (state.currentUserAccount) {
+        els.openAuthModalBtn.classList.add('hidden');
+        els.loggedInAccountPill.classList.remove('hidden');
+        els.loggedInAccountPill.classList.add('flex');
+        els.loggedInUsernameText.textContent = `${state.currentUserAccount.nickname || state.currentUserAccount.username}님`;
+      } else {
+        els.openAuthModalBtn.classList.remove('hidden');
+        els.loggedInAccountPill.classList.add('hidden');
+        els.loggedInAccountPill.classList.remove('flex');
+      }
+    }
+
+    function openAuthModal(mode = 'login') {
+      setAuthModalMode(mode);
+      els.authErrorMsg.classList.add('hidden');
+      els.authPasswordInput.value = '';
+      els.authPasswordConfirmInput.value = '';
+      els.authModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      setTimeout(() => els.authUsernameInput.focus(), 40);
+    }
+
+    function closeAuthModal() {
+      els.authModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function setAuthModalMode(mode) {
+      state.authMode = mode;
+      els.authErrorMsg.classList.add('hidden');
+      const isSignup = mode === 'signup';
+
+      els.authModeLoginTab.className = !isSignup
+        ? 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#6D58E5] shadow-pastel-sm transition cursor-pointer'
+        : 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer';
+      els.authModeSignupTab.className = isSignup
+        ? 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#DB2777] shadow-pastel-sm transition cursor-pointer'
+        : 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer';
+
+      if (isSignup) {
+        els.authNicknameField.classList.remove('hidden');
+        els.authPasswordConfirmField.classList.remove('hidden');
+        els.authPasswordInput.setAttribute('autocomplete', 'new-password');
+        els.authSubmitBtn.textContent = '회원가입 완료하고 시작하기 🍓';
+      } else {
+        els.authNicknameField.classList.add('hidden');
+        els.authPasswordConfirmField.classList.add('hidden');
+        els.authPasswordInput.setAttribute('autocomplete', 'current-password');
+        els.authSubmitBtn.textContent = '로그인하고 내 기록 불러오기';
+      }
+    }
+
+    function showAuthError(msg) {
+      els.authErrorMsg.textContent = msg;
+      els.authErrorMsg.classList.remove('hidden');
+    }
+
+    function buildAccountSnapshotPayload() {
+      const savedSets = getSavedQuizSets();
+      const activeProgress =
+        state.currentSet && state.questions.length > 0
+          ? {
+              setId: state.currentSet.id,
+              questions: state.questions,
+              currentIndex: state.currentIndex,
+              answers: state.answers,
+              isSummaryView: state.isSummaryView,
+              updatedAt: new Date().toISOString(),
+            }
+          : null;
+
+      return {
+        savedSetsJson: JSON.stringify(savedSets),
+        starredWords: Array.isArray(state.starredWords) ? state.starredWords : [],
+        activeProgressJson: activeProgress ? JSON.stringify(activeProgress) : '',
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    function applyAccountDataToApp(accountRecord, usernameKey) {
+      const sets = (() => {
+        try {
+          if (Array.isArray(accountRecord.savedSets)) return accountRecord.savedSets;
+          if (typeof accountRecord.savedSetsJson === 'string' && accountRecord.savedSetsJson) {
+            const parsed = JSON.parse(accountRecord.savedSetsJson);
+            return Array.isArray(parsed) ? parsed : [];
+          }
+        } catch {
+          // 무시
+        }
+        return [];
+      })();
+
+      const starred = Array.isArray(accountRecord.starredWords) ? accountRecord.starredWords : [];
+      const progress = (() => {
+        try {
+          if (accountRecord.activeProgress && typeof accountRecord.activeProgress === 'object') {
+            return accountRecord.activeProgress;
+          }
+          if (typeof accountRecord.activeProgressJson === 'string' && accountRecord.activeProgressJson) {
+            return JSON.parse(accountRecord.activeProgressJson);
+          }
+        } catch {
+          // 무시
+        }
+        return null;
+      })();
+
+      state.starredWords = starred;
+      saveStarredWordsToStorage();
+      updateStarredCountBadge();
+
+      try {
+        localStorage.setItem(STORAGE_SETS_KEY, JSON.stringify(sets));
+      } catch {
+        // 무시
+      }
+      renderSavedQuizSetsList();
+
+      if (progress && progress.setId && Array.isArray(progress.questions) && progress.questions.length > 0) {
+        try {
+          localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(progress));
+        } catch {
+          // 무시
+        }
+        restoreProgressFromStorage();
+      } else if (sets.length > 0) {
+        localStorage.removeItem(STORAGE_PROGRESS_KEY);
+        const latestSet = sets[0];
+        state.currentSet = latestSet;
+        state.questions = buildQuestionsFromVocabSet(latestSet, Number(els.ratioSlider.value), els.questionCountSelect.value);
+        state.currentIndex = 0;
+        state.answers = {};
+        state.isSummaryView = false;
+
+        els.activeSetBadge.textContent = latestSet.title;
+        els.activeSetBadge.classList.remove('hidden');
+        els.navQuizCountPill.textContent = state.questions.length;
+        els.navQuizCountPill.classList.remove('hidden');
+        els.navVocabCountPill.textContent = latestSet.vocabulary.length;
+        els.navVocabCountPill.classList.remove('hidden');
+        renderStudyList(latestSet);
+        updateScoreboard();
+        renderCurrentQuestion();
+      } else {
+        localStorage.removeItem(STORAGE_PROGRESS_KEY);
+        state.currentSet = null;
+        state.questions = [];
+        state.currentIndex = 0;
+        state.answers = {};
+        state.isSummaryView = false;
+        els.activeSetBadge.textContent = `${usernameKey}님의 학습공간`;
+        els.navQuizCountPill.classList.add('hidden');
+        els.navVocabCountPill.classList.add('hidden');
+        switchTab('upload');
+      }
+    }
+
+    function scheduleAccountCloudSync() {
+      if (!state.currentUserAccount) return;
+      const usernameKey = state.currentUserAccount.username;
+
+      // 로컬 회원 저장소에도 즉시 반영
+      const localAccounts = getLocalAccountsStore();
+      if (localAccounts[usernameKey]) {
+        const snapshot = buildAccountSnapshotPayload();
+        localAccounts[usernameKey] = {
+          ...localAccounts[usernameKey],
+          ...snapshot,
+        };
+        saveLocalAccountsStore(localAccounts);
+      }
+
+      if (!db || !state.firebaseUser) return;
+
+      if (state.syncDebounceTimer) clearTimeout(state.syncDebounceTimer);
+      els.accountSyncDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+
+      state.syncDebounceTimer = setTimeout(async () => {
+        try {
+          const snapshot = buildAccountSnapshotPayload();
+          const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members', usernameKey);
+          await setDoc(memberRef, snapshot, { merge: true });
+          els.accountSyncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } catch {
+          els.accountSyncDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        }
+      }, 450);
+    }
+
+    async function initCloudAccountSystem() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          els.cloudAccountStatusText.textContent = '어휘팅 회원 저장소 준비 완료';
+          await restoreActiveMemberSession();
+          return;
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          state.firebaseUser = user;
+          if (!user) return;
+          state.cloudReady = true;
+          els.cloudAccountStatusText.textContent = '어휘팅 회원 데이터베이스 연결됨';
+
+          // 전체 가입 회원 수 및 아이디 목록 실시간 감지
+          const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members');
+          onSnapshot(
+            membersCol,
+            (snap) => {
+              const ids = new Set();
+              snap.forEach((d) => ids.add(d.id));
+              state.allRegisteredIds = ids;
+              els.registeredMemberCountText.textContent = `등록된 회원 ${ids.size}명`;
+            },
+            () => {
+              // 스냅샷 오류 시 무시
+            }
+          );
+
+          await restoreActiveMemberSession();
+        });
+      } catch {
+        els.cloudAccountStatusText.textContent = '어휘팅 회원 저장소 준비 완료';
+        await restoreActiveMemberSession();
+      }
+    }
+
+    async function restoreActiveMemberSession() {
+      try {
+        const rawSession = localStorage.getItem(STORAGE_ACTIVE_SESSION_KEY);
+        if (!rawSession) return;
+        const sessionObj = JSON.parse(rawSession);
+        const usernameKey = normalizeUsername(sessionObj?.username);
+        if (!usernameKey) return;
+
+        let memberData = null;
+        if (db && state.firebaseUser) {
+          const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members', usernameKey);
+          const snap = await getDoc(memberRef);
+          if (snap.exists()) {
+            memberData = snap.data();
+          }
+        }
+
+        if (!memberData) {
+          const localAccounts = getLocalAccountsStore();
+          if (localAccounts[usernameKey]) {
+            memberData = localAccounts[usernameKey];
+          }
+        }
+
+        if (memberData) {
+          state.currentUserAccount = {
+            username: usernameKey,
+            nickname: memberData.nickname || usernameKey,
+            createdAt: memberData.createdAt || new Date().toISOString(),
+          };
+          updateAccountHeaderUI();
+          applyAccountDataToApp(memberData, usernameKey);
+        }
+      } catch {
+        // 세션 복원 실패 시 비로그인 유지
+      }
+    }
+
+    els.openAuthModalBtn.addEventListener('click', () => openAuthModal('login'));
+    els.closeAuthModalBtn.addEventListener('click', closeAuthModal);
+    els.authModal.addEventListener('click', (e) => {
+      if (e.target === els.authModal) closeAuthModal();
+    });
+    els.authModeLoginTab.addEventListener('click', () => setAuthModalMode('login'));
+    els.authModeSignupTab.addEventListener('click', () => setAuthModalMode('signup'));
+
+    els.logoutAccountBtn.addEventListener('click', () => {
+      scheduleAccountCloudSync();
+      state.currentUserAccount = null;
+      localStorage.removeItem(STORAGE_ACTIVE_SESSION_KEY);
+      updateAccountHeaderUI();
+      showToast('info', '로그아웃 완료', '안전하게 로그아웃되었어요. 다시 로그인하면 내 기록을 그대로 불러올 수 있어요.');
+    });
+
+    els.authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      els.authErrorMsg.classList.add('hidden');
+
+      const rawId = els.authUsernameInput.value;
+      const usernameKey = normalizeUsername(rawId);
+      const password = els.authPasswordInput.value || '';
+      const passwordConfirm = els.authPasswordConfirmInput.value || '';
+      const nicknameRaw = els.authNicknameInput.value.trim();
+
+      if (!/^[a-z0-9가-힣_-]{2,16}$/.test(usernameKey)) {
+        showAuthError('아이디는 공백 없이 영문, 숫자, 한글, _, - 조합 2~16자로 입력해 주세요.');
+        return;
+      }
+      if (password.length < 4) {
+        showAuthError('비밀번호는 4자 이상 입력해 주세요.');
+        return;
+      }
+
+      els.authSubmitBtn.disabled = true;
+
+      try {
+        const passwordHash = await hashPasswordText(password, usernameKey);
+        const localAccounts = getLocalAccountsStore();
+
+        if (state.authMode === 'signup') {
+          if (password !== passwordConfirm) {
+            showAuthError('비밀번호와 비밀번호 확인이 일치하지 않아요.');
+            els.authSubmitBtn.disabled = false;
+            return;
+          }
+
+          // 중복 아이디 확인 (클라우드 DB 및 로컬 저장소 모두 검사)
+          let existsAlready = Boolean(localAccounts[usernameKey]) || state.allRegisteredIds.has(usernameKey);
+          if (!existsAlready && db && state.firebaseUser) {
+            const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members', usernameKey);
+            const existingSnap = await getDoc(memberRef);
+            if (existingSnap.exists()) {
+              existsAlready = true;
+            }
+          }
+
+          if (existsAlready) {
+            showAuthError(`‘${usernameKey}’ 아이디는 이미 가입되어 있어요. 다른 아이디를 쓰거나 로그인해 주세요!`);
+            els.authSubmitBtn.disabled = false;
+            return;
+          }
+
+          const nickname = nicknameRaw || rawId.trim();
+          const currentSnapshot = buildAccountSnapshotPayload();
+          const newAccountRecord = {
+            username: usernameKey,
+            nickname,
+            passwordHash,
+            createdAt: new Date().toISOString(),
+            ...currentSnapshot,
+          };
+
+          if (db && state.firebaseUser) {
+            const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members', usernameKey);
+            await setDoc(memberRef, newAccountRecord);
+          }
+
+          localAccounts[usernameKey] = newAccountRecord;
+          saveLocalAccountsStore(localAccounts);
+
+          state.currentUserAccount = {
+            username: usernameKey,
+            nickname,
+            createdAt: newAccountRecord.createdAt,
+          };
+          localStorage.setItem(STORAGE_ACTIVE_SESSION_KEY, JSON.stringify(state.currentUserAccount));
+          updateAccountHeaderUI();
+          closeAuthModal();
+          showToast('success', `${nickname}님 환영해요! 🍓`, '회원가입이 완료되었고 현재 학습 내역이 계정에 저장되었어요.');
+        } else {
+          // 로그인 처리
+          let memberRecord = null;
+          if (db && state.firebaseUser) {
+            const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'eohwiting_members', usernameKey);
+            const snap = await getDoc(memberRef);
+            if (snap.exists()) {
+              memberRecord = snap.data();
+            }
+          }
+
+          if (!memberRecord && localAccounts[usernameKey]) {
+            memberRecord = localAccounts[usernameKey];
+          }
+
+          if (!memberRecord) {
+            showAuthError('등록되지 않은 아이디예요. ‘회원가입’ 탭에서 먼저 아이디를 만들어 주세요!');
+            els.authSubmitBtn.disabled = false;
+            return;
+          }
+
+          if (memberRecord.passwordHash !== passwordHash) {
+            showAuthError('비밀번호가 일치하지 않아요. 다시 확인해 주세요.');
+            els.authSubmitBtn.disabled = false;
+            return;
+          }
+
+          // 로컬 계정 캐시 동기화
+          localAccounts[usernameKey] = memberRecord;
+          saveLocalAccountsStore(localAccounts);
+
+          state.currentUserAccount = {
+            username: usernameKey,
+            nickname: memberRecord.nickname || usernameKey,
+            createdAt: memberRecord.createdAt || new Date().toISOString(),
+          };
+          localStorage.setItem(STORAGE_ACTIVE_SESSION_KEY, JSON.stringify(state.currentUserAccount));
+          updateAccountHeaderUI();
+          applyAccountDataToApp(memberRecord, usernameKey);
+          closeAuthModal();
+          showToast(
+            'success',
+            `${state.currentUserAccount.nickname}님 어서 오세요! 🍓`,
+            '저장해 둔 단어장, 퀴즈 세트, 풀이 기록을 모두 불러왔어요.'
+          );
+        }
+      } catch (err) {
+        showAuthError(err?.message || '계정 처리 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        els.authSubmitBtn.disabled = false;
+      }
+    });
+
+    function saveStarredWordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_STARRED_KEY, JSON.stringify(state.starredWords));
+      } catch {
+        // 무시
+      }
+      scheduleAccountCloudSync();
+    }
+
+    let toastTimer = null;
+
+    function showToast(type = 'info', title = '', message = '') {
+      if (!els.toastBanner) return;
+      if (toastTimer) clearTimeout(toastTimer);
+
+      const palette = {
+        success: {
+          wrap: 'bg-white border-emerald-200 text-emerald-950',
+          icon: '✨',
+        },
+        error: {
+          wrap: 'bg-white border-rose-200 text-rose-950',
+          icon: '🍓',
+        },
+        info: {
+          wrap: 'bg-white border-[#DDD6FE] text-[#3B2F7A]',
+          icon: '💜',
+        },
+      };
+      const chosen = palette[type] || palette.info;
+
+      els.toastBanner.className = `no-print fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-md z-50 rounded-2xl border shadow-pastel p-4 transition-all animate-fade-up ${chosen.wrap}`;
+      els.toastIcon.textContent = chosen.icon;
+      els.toastTitle.textContent = title;
+      els.toastMessage.textContent = message;
+      els.toastBanner.classList.remove('hidden');
+
+      toastTimer = setTimeout(() => {
+        els.toastBanner.classList.add('hidden');
+      }, 3800);
+    }
+
+    els.toastCloseBtn?.addEventListener('click', () => {
+      els.toastBanner?.classList.add('hidden');
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function shuffleArray(arr) {
+      const copy = Array.isArray(arr) ? [...arr] : [];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getWordKey(num, word) {
+      return `${String(num ?? '').trim()}::${String(word ?? '').trim()}`;
+    }
+
+    function loadStarredWordsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_STARRED_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function isWordStarred(num, word) {
+      const targetKey = getWordKey(num, word);
+      const cleanWord = String(word ?? '').trim();
+      return (state.starredWords || []).some((entry) => {
+        if (!entry) return false;
+        if (typeof entry === 'string') return entry === targetKey || entry === cleanWord;
+        return getWordKey(entry.num, entry.word) === targetKey || entry.word === cleanWord;
+      });
+    }
+
+    function toggleStarredWord(num, word) {
+      const cleanWord = String(word ?? '').trim();
+      if (!cleanWord) return;
+      const targetKey = getWordKey(num, cleanWord);
+
+      const exists = isWordStarred(num, cleanWord);
+      if (exists) {
+        state.starredWords = (state.starredWords || []).filter((entry) => {
+          if (!entry) return false;
+          if (typeof entry === 'string') return entry !== targetKey && entry !== cleanWord;
+          return getWordKey(entry.num, entry.word) !== targetKey && entry.word !== cleanWord;
+        });
+        showToast('info', '별표 해제', `‘${cleanWord}’ 단어를 별표 단어장에서 뺐어요.`);
+      } else {
+        state.starredWords = [
+          ...(state.starredWords || []),
+          { num: Number(num) || 0, word: cleanWord },
+        ];
+        showToast('success', '별표 저장', `‘${cleanWord}’ 단어를 별표 단어장에 담았어요.`);
+      }
+
+      saveStarredWordsToStorage();
+      updateStarredCountBadge();
+      if (state.currentSet) {
+        renderStudyList(state.currentSet);
+      }
+      if (state.questions.length > 0 && !state.isSummaryView) {
+        renderCurrentQuestion();
+      }
+    }
+
+    function updateStarredCountBadge() {
+      if (els.starredFilterCount) {
+        els.starredFilterCount.textContent = String((state.starredWords || []).length);
+      }
+    }
+
+    function updateStarButtonVisual(btn, starred) {
+      if (!btn) return;
+      if (btn === els.feedbackStarBtn) {
+        btn.textContent = starred ? '★' : '☆';
+        btn.className = `no-print px-2.5 py-1 rounded-xl text-xs font-bold border cursor-pointer ${
+          starred
+            ? 'bg-[#FFE4EC] text-[#DB2777] border-[#FECDD9]'
+            : 'bg-white text-slate-400 hover:text-[#DB2777] border-[#E9E3FA]'
+        }`;
+        return;
+      }
+      btn.textContent = starred ? '★ 별표됨' : '☆ 별표';
+      btn.className = `no-print shrink-0 px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+        starred
+          ? 'bg-[#FFE4EC] text-[#DB2777] border-[#FECDD9]'
+          : 'bg-white text-slate-500 hover:text-[#DB2777] border-[#E9E3FA]'
+      }`;
+    }
+
+    function getSetWordPool(vocabList) {
+      const seen = new Set();
+      const pool = [];
+      for (const item of vocabList || []) {
+        const w = String(item?.word || '').trim();
+        if (w && !seen.has(w)) {
+          seen.add(w);
+          pool.push(w);
+        }
+      }
+      return pool;
+    }
+
+    function pickStrictlyFromSet(answerWord, vocabList, preferredDistractors = [], count = 4) {
+      const pool = getSetWordPool(vocabList);
+      const allowed = new Set(pool);
+      const chosen = [];
+
+      for (const d of Array.isArray(preferredDistractors) ? preferredDistractors : []) {
+        const clean = String(d || '').trim();
+        if (clean && clean !== answerWord && allowed.has(clean) && !chosen.includes(clean)) {
+          chosen.push(clean);
+          if (chosen.length >= count) return chosen;
+        }
+      }
+
+      for (const w of shuffleArray(pool)) {
+        if (w !== answerWord && !chosen.includes(w)) {
+          chosen.push(w);
+          if (chosen.length >= count) break;
+        }
+      }
+
+      return chosen;
+    }
+
+    function buildFiveChoicesStrictlyFromSet(answerWord, vocabList, preferredDistractors = []) {
+      const distractors = pickStrictlyFromSet(answerWord, vocabList, preferredDistractors, 4);
+      return shuffleArray([
+        { label: answerWord, isCorrect: true },
+        ...distractors.map((d) => ({ label: d, isCorrect: false })),
+      ]);
+    }
+
+    function renderUploadedFilesGrid() {
+      if (!els.uploadedFilesGrid) return;
+      if (state.uploadedImages.length === 0) {
+        els.uploadedFilesGrid.innerHTML = '';
+        return;
+      }
+
+      els.uploadedFilesGrid.innerHTML = state.uploadedImages
+        .map(
+          (img, idx) => `
+            <div class="relative rounded-2xl overflow-hidden border border-[#E9E3FA] bg-white shadow-pastel-sm aspect-[4/3]">
+              <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="w-full h-full object-cover" />
+              <button
+                type="button"
+                data-remove-img="${idx}"
+                class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+              >
+                삭제
+              </button>
+              <div class="absolute bottom-0 inset-x-0 bg-white/90 px-2 py-1 text-[11px] font-bold text-slate-700 truncate">
+                ${escapeHtml(img.name)}
+              </div>
+            </div>
+          `
+        )
+        .join('');
+
+      els.uploadedFilesGrid.querySelectorAll('[data-remove-img]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const removeIdx = Number(btn.getAttribute('data-remove-img'));
+          state.uploadedImages.splice(removeIdx, 1);
+          renderUploadedFilesGrid();
+        });
+      });
+    }
+
+    function handleFilesAdded(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith('image/'));
+      if (files.length === 0) {
+        showToast('error', '이미지 파일만 가능해요', 'JPG, PNG 등 사진 파일을 선택해 주세요.');
+        return;
+      }
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const commaIdx = dataUrl.indexOf(',');
+          const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+          if (base64) {
+            state.uploadedImages.push({
+              name: file.name,
+              mimeType: file.type || 'image/jpeg',
+              dataUrl,
+              base64,
+            });
+            renderUploadedFilesGrid();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    els.dropZone.addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', (e) => {
+      handleFilesAdded(e.target.files);
+      els.fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach((evtName) => {
+      els.dropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.add('border-[#8B7CF6]', 'bg-[#EDE9FE]/50');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evtName) => {
+      els.dropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.remove('border-[#8B7CF6]', 'bg-[#EDE9FE]/50');
+        if (evtName === 'drop' && e.dataTransfer?.files) {
+          handleFilesAdded(e.dataTransfer.files);
+        }
+      });
+    });
+
+    function setRatioValue(val) {
+      const examplePct = Math.max(0, Math.min(100, Number(val)));
+      const defPct = 100 - examplePct;
+      els.ratioSlider.value = String(examplePct);
+      els.exampleRatioText.textContent = String(examplePct);
+      els.defRatioText.textContent = String(defPct);
+
+      if (examplePct === 0) {
+        els.fullDefNotice.classList.remove('hidden');
+      } else {
+        els.fullDefNotice.classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-ratio-preset]').forEach((btn) => {
+        const isMatch = Number(btn.getAttribute('data-ratio-preset')) === examplePct;
+        btn.className = isMatch
+          ? 'px-2.5 py-1 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#6D58E5] font-bold transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-xl bg-white border border-[#E9E3FA] hover:border-[#8B7CF6] text-slate-700 transition cursor-pointer';
+      });
+    }
+
+    els.ratioSlider.addEventListener('input', () => setRatioValue(els.ratioSlider.value));
+    document.querySelectorAll('[data-ratio-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => setRatioValue(btn.getAttribute('data-ratio-preset')));
+    });
+
+    /**
+     * ============================================================================
+     * 4. 프린트 이미지 분석 및 퀴즈 세트 생성
+     * ============================================================================
+     */
+    async function fetchWithExponentialBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.ok) {
+          return response.json();
+        }
+        if (attempt === maxRetries || (response.status !== 429 && response.status < 500)) {
+          const errText = await response.text().catch(() => '');
+          throw new Error(`프린트 인식 요청에 실패했어요 (${response.status}) ${errText.slice(0, 120)}`);
+        }
+        await new Promise((r) => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+
+    async function analyzePrintImages() {
+      const ignoreHandwriting = els.ignoreHandwritingCheck.checked;
+      const exampleMode = document.querySelector('input[name="exampleMode"]:checked')?.value || 'creative';
+      const customTitle = els.quizTitleInput.value.trim();
+
+      const systemPrompt = `당신은 대한민국 어휘 학습 앱의 문항 출제 담당자입니다.
+사용자가 올린 어휘 프린트 사진에서 인쇄된 어휘 항목을 읽고, 5지선다 퀴즈와 단어장 학습용 JSON 데이터를 생성하세요.
+
+[추출 및 출제 규칙]
+1. ${
+        ignoreHandwriting
+          ? '프린트 위에 볼펜, 연필, 보라색 펜, 형광펜 등으로 적힌 손글씨 메모·밑줄·동그라미·필기는 제외하고, 인쇄된 본문(번호, 표제어, 한자, 인쇄된 뜻풀이, 인쇄된 예문) 위주로 추출하세요.'
+          : '인쇄된 본문과 표기된 어휘 내용을 바탕으로 추출하세요.'
+      }
+2. 각 어휘 항목마다 'examples' 배열에 2개의 예문 문항을 생성하세요:
+   - ${
+     exampleMode === 'original'
+       ? '프린트에 인쇄된 원문 예문을 바탕으로 해당 어휘 자리에 "[     ]" 빈칸을 만들어 출제하세요.'
+       : '뜻풀이에 맞춰 문맥 파악이 가능한 새로운 실전 예문 2개를 만들고 정답 어휘 자리에 "[     ]" 빈칸을 뚫어 출제하세요.'
+   }
+3. 정답('answerSurface')과 오답('distractors')은 반드시 프린트에서 추출한 어휘 목록('vocabulary[].word')에 있는 단어만 사용하세요.`;
+
+      const userPrompt = `첨부된 ${state.uploadedImages.length}장의 어휘 프린트 사진에서 어휘 목록을 추출해 JSON으로 정리해 주세요.${
+        customTitle ? ` 세트 이름은 "${customTitle}"로 설정하세요.` : ''
+      }`;
+
+      const imageParts = state.uploadedImages.map((img) => ({
+        inlineData: {
+          mimeType: img.mimeType,
+          data: img.base64,
+        },
+      }));
+
+      const payload = {
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }, ...imageParts],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              setTitle: { type: 'STRING' },
+              vocabulary: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    num: { type: 'INTEGER' },
+                    word: { type: 'STRING' },
+                    hanja: { type: 'STRING' },
+                    pos: { type: 'STRING' },
+                    definitions: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING' },
+                    },
+                    examples: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          context: { type: 'STRING' },
+                          sentence: { type: 'STRING' },
+                          answerSurface: { type: 'STRING' },
+                          distractors: {
+                            type: 'ARRAY',
+                            items: { type: 'STRING' },
+                          },
+                          explanation: { type: 'STRING' },
+                        },
+                        required: ['context', 'sentence', 'answerSurface', 'distractors', 'explanation'],
+                      },
+                    },
+                  },
+                  required: ['num', 'word', 'hanja', 'pos', 'definitions', 'examples'],
+                },
+              },
+            },
+            required: ['setTitle', 'vocabulary'],
+          },
+        },
+      };
+
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const result = await fetchWithExponentialBackoff(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error('프린트에서 어휘 데이터를 읽어오지 못했습니다.');
+      }
+
+      const parsed = JSON.parse(rawText);
+      if (!parsed.vocabulary || !Array.isArray(parsed.vocabulary) || parsed.vocabulary.length === 0) {
+        throw new Error('프린트 사진에서 어휘를 찾지 못했습니다. 글자가 선명한 사진으로 다시 시도해 주세요.');
+      }
+
+      const setWordList = parsed.vocabulary.map((v) => String(v.word || '').trim()).filter(Boolean);
+      const validSet = new Set(setWordList);
+
+      const normalizedVocab = parsed.vocabulary.map((item, idx) => {
+        const canonicalWord = String(item.word || '').trim();
+        const cleanExamples = (item.examples || []).map((ex) => {
+          const safeAnswer = validSet.has(String(ex.answerSurface || '').trim())
+            ? String(ex.answerSurface).trim()
+            : canonicalWord;
+
+          let sentence = ex.sentence || '';
+          if (!sentence.includes('[     ]')) {
+            sentence = safeAnswer && sentence.includes(safeAnswer)
+              ? sentence.replace(safeAnswer, '[     ]')
+              : `${sentence} [     ]`;
+          }
+
+          const distractors = (Array.isArray(ex.distractors) ? ex.distractors : [])
+            .map((d) => String(d || '').trim())
+            .filter((d) => d && d !== safeAnswer && validSet.has(d));
+
+          for (const w of shuffleArray(setWordList)) {
+            if (distractors.length >= 4) break;
+            if (w !== safeAnswer && !distractors.includes(w)) {
+              distractors.push(w);
+            }
+          }
+
+          return {
+            context: ex.context || (exampleMode === 'original' ? '프린트 원문 예문' : '실전 문맥 예문'),
+            sentence,
+            answerSurface: safeAnswer,
+            distractors: distractors.slice(0, 4),
+            explanation: ex.explanation || `'${canonicalWord}'의 뜻풀이에 어울리는 문맥입니다.`,
+          };
+        });
+
+        return {
+          num: Number(item.num) || idx + 1,
+          word: canonicalWord,
+          hanja: item.hanja || '',
+          pos: item.pos || '어휘',
+          definitions: Array.isArray(item.definitions) && item.definitions.length > 0 ? item.definitions : ['어휘 뜻풀이'],
+          examples: cleanExamples,
+        };
+      });
+
+      const examplePct = Number(els.ratioSlider.value);
+      const defPct = 100 - examplePct;
+      const modeText = exampleMode === 'original' ? '원문 예문' : '새 실전 예문';
+
+      return {
+        id: `quiz-${Date.now()}`,
+        title: customTitle || parsed.setTitle || `어휘팅 세트 (${normalizedVocab.length}단어)`,
+        createdAt: new Date().toISOString(),
+        modeLabel: `${modeText} · 예문 ${examplePct}% / 뜻풀이 ${defPct}%`,
+        vocabulary: normalizedVocab,
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 5. 출제 비율 기반 5지선다 문항 생성기
+     * - 모든 보기는 현재 프린트 세트 내 단어로만 구성
+     * - 뜻풀이 100%(예문 빈칸 0%) 시 중복 방지 위해 최대 15문항으로 제한
+     * ============================================================================
+     */
+    function buildQuestionsFromVocabSet(vocabSet, exampleRatioPercent = 90, requestedCountOption = 'auto') {
+      const vocabList = vocabSet.vocabulary || [];
+      const isFullDefinition = Number(exampleRatioPercent) === 0;
+
+      const baseMaxCount = isFullDefinition
+        ? Math.min(15, vocabList.length)
+        : vocabList.length * 2;
+
+      let targetTotalQuestions = baseMaxCount;
+      if (requestedCountOption !== 'auto') {
+        const parsedCount = Number(requestedCountOption);
+        if (!Number.isNaN(parsedCount) && parsedCount > 0) {
+          targetTotalQuestions = Math.min(baseMaxCount, parsedCount);
+        }
+      }
+
+      const targetDefCount = isFullDefinition
+        ? targetTotalQuestions
+        : Math.round((targetTotalQuestions * (100 - exampleRatioPercent)) / 100);
+
+      const shuffledIndices = shuffleArray(vocabList.map((_, idx) => idx));
+      const defAssignedSet = new Set();
+
+      let remainingDefs = targetDefCount;
+      for (const idx of shuffledIndices) {
+        if (remainingDefs <= 0) break;
+        defAssignedSet.add(`${idx}-0`);
+        remainingDefs--;
+      }
+      if (!isFullDefinition) {
+        for (const idx of shuffledIndices) {
+          if (remainingDefs <= 0) break;
+          defAssignedSet.add(`${idx}-1`);
+          remainingDefs--;
+        }
+      }
+
+      const candidateSlots = [];
+      const slotsPerWord = isFullDefinition ? 1 : 2;
+      for (let vIdx = 0; vIdx < vocabList.length; vIdx++) {
+        for (let slot = 0; slot < slotsPerWord; slot++) {
+          candidateSlots.push({ vIdx, slot });
+        }
+      }
+
+      const selectedSlots = shuffleArray(candidateSlots).slice(0, targetTotalQuestions);
+      const rawQuestions = [];
+
+      selectedSlots.forEach(({ vIdx, slot }) => {
+        const item = vocabList[vIdx];
+        if (!item) return;
+
+        const isDefQuestion = isFullDefinition || defAssignedSet.has(`${vIdx}-${slot}`);
+
+        if (isDefQuestion) {
+          const chosenDef = item.definitions[slot % item.definitions.length] || item.definitions[0] || '';
+          const choices = buildFiveChoicesStrictlyFromSet(
+            item.word,
+            vocabList,
+            pickStrictlyFromSet(item.word, vocabList, [], 4)
+          );
+
+          rawQuestions.push({
+            type: 'definition',
+            typeLabel: isFullDefinition ? '뜻풀이 100% (최대 15문항)' : `뜻풀이 (${100 - exampleRatioPercent}%)`,
+            num: item.num,
+            word: item.word,
+            hanja: item.hanja,
+            prompt: '다음 뜻풀이에 해당하는 알맞은 어휘를 고르세요.',
+            displayHtml: `<p class="wide-reading-flow text-slate-900 font-bold">“${escapeHtml(chosenDef)}”</p>`,
+            sourceTag: `어휘 ${item.num}번${item.hanja ? ` · 한자 ${item.hanja}` : ''} · 품사: ${item.pos}`,
+            correctLabel: item.word,
+            meaningSummary: `${item.word}${item.hanja ? `(${item.hanja})` : ''}: ${item.definitions.join(' / ')}`,
+            fullExplanation: `${item.num}. ${item.word}${item.hanja ? `(${item.hanja})` : ''}의 뜻풀이입니다. (${item.definitions.join(' / ')})`,
+            choices,
+          });
+        } else {
+          const exList = Array.isArray(item.examples) ? item.examples : [];
+          if (exList.length === 0) return;
+          const ex = exList[slot % exList.length];
+
+          const setPoolSet = new Set(getSetWordPool(vocabList));
+          const safeAnswer = setPoolSet.has(ex.answerSurface) ? ex.answerSurface : item.word;
+
+          const sentenceWithBlank = escapeHtml(ex.sentence).replace(
+            '[     ]',
+            '<span class="blank-slot" data-blank="true">[ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]</span>'
+          );
+          const completedSentence = escapeHtml(ex.sentence).replace('[     ]', `<strong>${escapeHtml(safeAnswer)}</strong>`);
+
+          const choices = buildFiveChoicesStrictlyFromSet(safeAnswer, vocabList, ex.distractors);
+
+          rawQuestions.push({
+            type: 'example',
+            typeLabel: `예문 빈칸 (${exampleRatioPercent}%)`,
+            num: item.num,
+            word: item.word,
+            hanja: item.hanja,
+            prompt: '다음 문장의 빈칸([     ])에 들어갈 가장 적절한 어휘를 고르세요.',
+            displayHtml: `<p class="wide-reading-flow">${sentenceWithBlank}</p>`,
+            sourceTag: `어휘 ${item.num}번 출제 · ${ex.context}`,
+            correctLabel: safeAnswer,
+            meaningSummary: `${item.word}${item.hanja ? `(${item.hanja})` : ''}: ${item.definitions.join(' / ')}`,
+            fullExplanation: `${completedSentence} — ${escapeHtml(ex.explanation)}`,
+            choices,
+          });
+        }
+      });
+
+      return shuffleArray(rawQuestions).map((q, idx) => ({
+        ...q,
+        index: idx,
+      }));
+    }
+
+    /**
+     * ============================================================================
+     * 6. localStorage 저장 및 진행률 복원
+     * ============================================================================
+     */
+    function getSavedQuizSets() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SETS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveQuizSetToStorage(vocabSet) {
+      try {
+        const existing = getSavedQuizSets().filter((s) => s.id !== vocabSet.id);
+        const updated = [vocabSet, ...existing].slice(0, 12);
+        localStorage.setItem(STORAGE_SETS_KEY, JSON.stringify(updated));
+        renderSavedQuizSetsList();
+        scheduleAccountCloudSync();
+      } catch {
+        // 무시
+      }
+    }
+
+    function deleteSavedQuizSet(setId) {
+      try {
+        const updated = getSavedQuizSets().filter((s) => s.id !== setId);
+        localStorage.setItem(STORAGE_SETS_KEY, JSON.stringify(updated));
+        renderSavedQuizSetsList();
+        scheduleAccountCloudSync();
+        showToast('info', '삭제 완료', '저장된 퀴즈 세트를 삭제했어요.');
+      } catch {
+        // 무시
+      }
+    }
+
+    function saveProgressToStorage() {
+      if (!state.currentSet || state.questions.length === 0) return;
+      try {
+        const payload = {
+          setId: state.currentSet.id,
+          questions: state.questions,
+          currentIndex: state.currentIndex,
+          answers: state.answers,
+          isSummaryView: state.isSummaryView,
+          updatedAt: new Date().toISOString(),
+        };
+        localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(payload));
+        scheduleAccountCloudSync();
+      } catch {
+        // 무시
+      }
+    }
+
+    function restoreProgressFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PROGRESS_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.setId || !Array.isArray(saved.questions) || saved.questions.length === 0) {
+          return false;
+        }
+        const matchedSet = getSavedQuizSets().find((s) => s.id === saved.setId);
+        if (!matchedSet) return false;
+
+        state.currentSet = matchedSet;
+        state.questions = saved.questions;
+        state.currentIndex = Math.min(Number(saved.currentIndex) || 0, saved.questions.length - 1);
+        state.answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
+        state.isSummaryView = Boolean(saved.isSummaryView);
+
+        els.activeSetBadge.textContent = matchedSet.title;
+        els.activeSetBadge.classList.remove('hidden');
+        els.navQuizCountPill.textContent = state.questions.length;
+        els.navQuizCountPill.classList.remove('hidden');
+        els.navVocabCountPill.textContent = matchedSet.vocabulary.length;
+        els.navVocabCountPill.classList.remove('hidden');
+
+        updateStarredCountBadge();
+        renderStudyList(matchedSet);
+        updateScoreboard();
+        if (state.isSummaryView) {
+          showSummary();
+        } else {
+          els.summaryCard.classList.add('hidden');
+          els.quizCard.classList.remove('hidden');
+          renderCurrentQuestion();
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function renderSavedQuizSetsList() {
+      const sets = getSavedQuizSets();
+      els.savedCountBadge.textContent = `저장된 세트 ${sets.length}개`;
+
+      if (sets.length === 0) {
+        els.savedQuizzesList.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-dashed border-[#DDD6FE] bg-[#F8F7FC] p-6 text-center text-xs sm:text-sm text-slate-500">
+            아직 저장된 세트가 없어요. 위에서 프린트 사진을 올리거나 ‘어휘팅 샘플 세트’로 바로 시작해 보세요!
+          </div>
+        `;
+        return;
+      }
+
+      els.savedQuizzesList.innerHTML = sets
+        .map((s) => {
+          const dateObj = new Date(s.createdAt);
+          const dateStr = isNaN(dateObj.getTime())
+            ? ''
+            : `${dateObj.getMonth() + 1}월 ${dateObj.getDate()}일 ${String(dateObj.getHours()).padStart(2, '0')}:${String(
+                dateObj.getMinutes()
+              ).padStart(2, '0')}`;
+          const wordCount = s.vocabulary ? s.vocabulary.length : 0;
+
+          return `
+            <div class="rounded-2xl border border-[#E6E2F8] bg-[#F8F7FC] hover:bg-white p-4.5 transition-all duration-200 flex flex-col justify-between gap-3 hover:shadow-pastel-sm">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(s.title)}</h4>
+                  <span class="shrink-0 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFE4EC] text-[#DB2777]">
+                    ${wordCount}단어
+                  </span>
+                </div>
+                <p class="wide-reading-flow text-xs text-slate-500 mt-1">${escapeHtml(s.modeLabel || '5지선다 어휘 퀴즈')}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${dateStr}</p>
+              </div>
+              <div class="flex items-center gap-2 pt-2.5 border-t border-[#EDE9FE]">
+                <button
+                  type="button"
+                  data-load-set="${escapeHtml(s.id)}"
+                  class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] hover:opacity-95 text-white text-xs font-extrabold transition cursor-pointer"
+                >
+                  불러와서 풀기
+                </button>
+                <button
+                  type="button"
+                  data-delete-set="${escapeHtml(s.id)}"
+                  class="py-2 px-3 rounded-xl border border-[#E6E2F8] bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 text-xs font-bold transition cursor-pointer"
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      els.savedQuizzesList.querySelectorAll('[data-load-set]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-load-set');
+          const found = getSavedQuizSets().find((s) => s.id === id);
+          if (found) {
+            const ratio = Number(els.ratioSlider.value);
+            const countOpt = els.questionCountSelect.value;
+            activateVocabSet(found, ratio, null, countOpt);
+            showToast(
+              'success',
+              '세트 불러오기 완료',
+              ratio === 0
+                ? `'${found.title}' 뜻풀이 100% 퀴즈(${state.questions.length}문항)를 시작해요.`
+                : `'${found.title}' 퀴즈를 시작해요.`
+            );
+          }
+        });
+      });
+
+      els.savedQuizzesList.querySelectorAll('[data-delete-set]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-set');
+          deleteSavedQuizSet(id);
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 7. 퀴즈 및 내 단어장 렌더링
+     * ============================================================================
+     */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      els.uploadView?.classList.add('hidden');
+      els.quizView?.classList.add('hidden');
+      els.studyView?.classList.add('hidden');
+
+      const inactiveClass =
+        'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-800 active:scale-[0.97] transition-all duration-200 cursor-pointer flex items-center gap-1.5';
+      const activeClass =
+        'px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-[#6D58E5] shadow-pastel-sm active:scale-[0.97] transition-all duration-200 cursor-pointer flex items-center gap-1.5';
+
+      els.tabUploadBtn.className = tabName === 'upload' ? activeClass : inactiveClass;
+      els.tabQuizBtn.className = tabName === 'quiz' ? activeClass : inactiveClass;
+      els.tabStudyBtn.className = tabName === 'study' ? activeClass : inactiveClass;
+
+      if (tabName === 'upload') {
+        els.uploadView?.classList.remove('hidden');
+      } else if (tabName === 'quiz') {
+        els.quizView?.classList.remove('hidden');
+        if (!state.currentSet || state.questions.length === 0) {
+          els.emptyQuizState.classList.remove('hidden');
+          els.activeQuizContainer.classList.add('hidden');
+        } else {
+          els.emptyQuizState.classList.add('hidden');
+          els.activeQuizContainer.classList.remove('hidden');
+        }
+      } else if (tabName === 'study') {
+        els.studyView?.classList.remove('hidden');
+        if (!state.currentSet || !state.currentSet.vocabulary?.length) {
+          els.emptyStudyState.classList.remove('hidden');
+          els.activeStudyContainer.classList.add('hidden');
+        } else {
+          els.emptyStudyState.classList.add('hidden');
+          els.activeStudyContainer.classList.remove('hidden');
+          updateStarredCountBadge();
+          renderStudyList(state.currentSet);
+        }
+      }
+    }
+
+    function activateVocabSet(vocabSet, exampleRatioPercent = 90, customQuestionSubset = null, requestedCountOption = 'auto') {
+      state.currentSet = vocabSet;
+
+      if (customQuestionSubset) {
+        state.questions = shuffleArray(customQuestionSubset).map((q, idx) => ({
+          ...q,
+          index: idx,
+          choices: buildFiveChoicesStrictlyFromSet(
+            q.correctLabel,
+            vocabSet.vocabulary,
+            q.choices.filter((c) => !c.isCorrect).map((c) => c.label)
+          ),
+        }));
+      } else {
+        state.questions = buildQuestionsFromVocabSet(vocabSet, exampleRatioPercent, requestedCountOption);
+      }
+
+      state.currentIndex = 0;
+      state.answers = {};
+      state.isSummaryView = false;
+
+      els.activeSetBadge.textContent = vocabSet.title;
+      els.activeSetBadge.classList.remove('hidden');
+
+      els.navQuizCountPill.textContent = state.questions.length;
+      els.navQuizCountPill.classList.remove('hidden');
+
+      els.navVocabCountPill.textContent = vocabSet.vocabulary.length;
+      els.navVocabCountPill.classList.remove('hidden');
+
+      updateStarredCountBadge();
+      renderStudyList(vocabSet);
+      els.summaryCard.classList.add('hidden');
+      els.quizCard.classList.remove('hidden');
+
+      saveProgressToStorage();
+      switchTab('quiz');
+      renderNavPills();
+      renderCurrentQuestion();
+      updateScoreboard();
+    }
+
+    function updateScoreboard() {
+      const total = state.questions.length;
+      const answeredList = Object.values(state.answers);
+      const correctCount = answeredList.filter((a) => a.isCorrect).length;
+      const wrongCount = answeredList.filter((a) => !a.isCorrect).length;
+      const scorePoints = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      els.scoreCorrect.textContent = correctCount;
+      els.scoreWrong.textContent = wrongCount;
+      els.scoreRate.textContent = `${scorePoints}점`;
+
+      const progressPercent = total > 0 ? Math.round((answeredList.length / total) * 100) : 0;
+      els.progressBar.style.width = `${progressPercent}%`;
+
+      renderNavPills();
+    }
+
+    function renderNavPills() {
+      els.questionNavPills.innerHTML = '';
+      state.questions.forEach((_, idx) => {
+        const ans = state.answers[idx];
+        const isCurrent = idx === state.currentIndex && !state.isSummaryView;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = idx + 1;
+        btn.className = [
+          'w-7 h-7 shrink-0 rounded-xl text-xs font-extrabold transition-all duration-150 cursor-pointer border flex items-center justify-center',
+          isCurrent ? 'ring-2 ring-[#8B7CF6] ring-offset-1 ' : '',
+          !ans
+            ? 'bg-[#F8F7FC] text-slate-500 border-[#E6E2F8] hover:bg-[#EDE9FE]/60 hover:text-[#6D58E5]'
+            : ans.isCorrect
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+            : 'bg-rose-50 text-rose-600 border-rose-300',
+        ].join(' ');
+
+        btn.addEventListener('click', () => {
+          state.isSummaryView = false;
+          els.summaryCard.classList.add('hidden');
+          els.quizCard.classList.remove('hidden');
+          state.currentIndex = idx;
+          saveProgressToStorage();
+          renderCurrentQuestion();
+          updateScoreboard();
+        });
+
+        els.questionNavPills.appendChild(btn);
+      });
+    }
+
+    function renderCurrentQuestion() {
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+      const existingAnswer = state.answers[state.currentIndex];
+
+      els.questionCounter.textContent = `문제 ${state.currentIndex + 1} / ${state.questions.length}`;
+      els.questionTypeBadge.textContent = q.typeLabel;
+      els.questionTypeBadge.className =
+        q.type === 'definition'
+          ? 'px-3 py-0.5 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#DB2777]'
+          : 'px-3 py-0.5 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#6D58E5]';
+
+      els.questionPrompt.textContent = q.prompt;
+      els.questionSentenceBox.innerHTML = q.displayHtml;
+      els.questionSourceTag.textContent = q.sourceTag;
+
+      const qStarred = isWordStarred(q.num, q.word);
+      updateStarButtonVisual(els.quizQuestionStarBtn, qStarred);
+      els.quizQuestionStarBtn.onclick = () => toggleStarredWord(q.num, q.word);
+
+      els.choicesContainer.innerHTML = '';
+      const circledNums = ['①', '②', '③', '④', '⑤'];
+
+      q.choices.forEach((choice, cIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        let statusClasses =
+          'border-[#E6E2F8] bg-white hover:border-[#8B7CF6] hover:bg-[#F8F7FC] text-slate-800';
+
+        if (existingAnswer) {
+          if (choice.isCorrect) {
+            statusClasses =
+              'border-emerald-400 bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-400';
+          } else if (choice.label === existingAnswer.selectedLabel && !existingAnswer.isCorrect) {
+            statusClasses =
+              'border-rose-400 bg-rose-50/90 text-rose-950 ring-1 ring-rose-400';
+          } else {
+            statusClasses = 'border-[#EDE9FE] bg-[#F8F7FC]/70 text-slate-400';
+          }
+        }
+
+        btn.className = [
+          'w-full text-left px-4.5 sm:px-5 py-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3',
+          existingAnswer ? 'pointer-events-none cursor-default' : 'cursor-pointer active:scale-[0.97]',
+          statusClasses,
+        ].join(' ');
+
+        if (existingAnswer) {
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+        }
+
+        const leftSpan = document.createElement('span');
+        leftSpan.className = 'flex items-center gap-3 text-sm sm:text-base font-bold';
+        leftSpan.innerHTML = `
+          <span class="text-base font-extrabold text-[#8B7CF6] opacity-90">${circledNums[cIdx]}</span>
+          <span>${escapeHtml(choice.label)}</span>
+        `;
+
+        const rightBadge = document.createElement('span');
+        rightBadge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full';
+
+        if (existingAnswer) {
+          if (choice.isCorrect) {
+            rightBadge.textContent = '정답';
+            rightBadge.className += ' bg-emerald-100 text-emerald-700';
+          } else if (choice.label === existingAnswer.selectedLabel && !existingAnswer.isCorrect) {
+            rightBadge.textContent = '선택함';
+            rightBadge.className += ' bg-rose-100 text-rose-700';
+          }
+        }
+
+        btn.appendChild(leftSpan);
+        btn.appendChild(rightBadge);
+
+        if (!existingAnswer) {
+          btn.addEventListener('click', () => handleSelectChoice(choice));
+        }
+        els.choicesContainer.appendChild(btn);
+      });
+
+      if (existingAnswer) {
+        showFeedback(q, existingAnswer);
+        updateBlankSlotVisual(existingAnswer.isCorrect, q.correctLabel);
+      } else {
+        els.feedbackBox.classList.add('hidden');
+      }
+
+      els.prevBtn.disabled = state.currentIndex === 0;
+      const isLast = state.currentIndex === state.questions.length - 1;
+      els.nextBtn.textContent = isLast ? '최종 결과 보기 →' : '다음 문제 →';
+
+      renderNavPills();
+    }
+
+    function updateBlankSlotVisual(isCorrect, correctLabel) {
+      const slot = els.questionSentenceBox.querySelector('[data-blank="true"]');
+      if (!slot) return;
+      slot.textContent = `[ ${correctLabel} ]`;
+      slot.classList.remove('answered-correct', 'answered-wrong');
+      slot.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+    }
+
+    function handleSelectChoice(choiceObj) {
+      if (state.answers[state.currentIndex]) return;
+      state.answers[state.currentIndex] = {
+        selectedLabel: choiceObj.label,
+        isCorrect: choiceObj.isCorrect,
+      };
+      saveProgressToStorage();
+      updateScoreboard();
+      renderCurrentQuestion();
+    }
+
+    function showFeedback(q, answerObj) {
+      els.feedbackBox.classList.remove('hidden');
+      if (answerObj.isCorrect) {
+        els.feedbackBox.className =
+          'mt-6 w-full rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-6 transition-all animate-fade-up';
+        els.feedbackTitle.className = 'text-sm sm:text-base font-extrabold text-emerald-800 mb-1';
+        els.feedbackTitle.textContent = '정답 찰떡! ✨ 어휘팅에서 팅! 맞췄어요';
+      } else {
+        els.feedbackBox.className =
+          'mt-6 w-full rounded-2xl border border-rose-200 bg-rose-50/70 p-5 sm:p-6 transition-all animate-fade-up';
+        els.feedbackTitle.className = 'text-sm sm:text-base font-extrabold text-rose-800 mb-1';
+        els.feedbackTitle.textContent = `아쉽지만 오답! 정답은 ‘${q.correctLabel}’이에요.`;
+      }
+
+      const starred = isWordStarred(q.num, q.word);
+      updateStarButtonVisual(els.feedbackStarBtn, starred);
+      els.feedbackStarBtn.onclick = () => toggleStarredWord(q.num, q.word);
+
+      els.feedbackWordPill.textContent = `${q.num}. ${q.word}${q.hanja ? ` (${q.hanja})` : ''}`;
+      els.feedbackMeaning.textContent = q.meaningSummary;
+      els.feedbackFullText.innerHTML = q.fullExplanation;
+    }
+
+    function showSummary() {
+      state.isSummaryView = true;
+      els.quizCard.classList.add('hidden');
+      els.summaryCard.classList.remove('hidden');
+      saveProgressToStorage();
+
+      const total = state.questions.length;
+      const wrongIndices = [];
+      let correctCount = 0;
+
+      state.questions.forEach((_, idx) => {
+        const ans = state.answers[idx];
+        if (ans && ans.isCorrect) {
+          correctCount++;
+        } else {
+          wrongIndices.push(idx);
+        }
+      });
+
+      const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      els.summaryMainTitle.textContent = `${state.currentSet?.title || '어휘 퀴즈'} 결과`;
+      els.summaryTotal.textContent = `${total}문항`;
+      els.summaryCorrect.textContent = `${correctCount}개`;
+      els.summaryAccuracy.textContent = `${accuracy}%`;
+      els.wrongCountLabel.textContent = wrongIndices.length;
+
+      if (wrongIndices.length === 0) {
+        els.retryWrongBtn.classList.add('hidden');
+        els.summarySubtitle.textContent = '출제된 모든 예문과 뜻풀이 문항을 완벽하게 맞췄어요!';
+      } else {
+        els.retryWrongBtn.classList.remove('hidden');
+        els.summarySubtitle.textContent = `총 ${total}문항 중 ${correctCount}문항 정답 (${accuracy}점). 틀린 ${wrongIndices.length}문항을 다시 풀어보세요.`;
+      }
+
+      els.resultSheetGrid.innerHTML = '';
+      state.questions.forEach((q, idx) => {
+        const ans = state.answers[idx];
+        const isCorrect = ans && ans.isCorrect;
+        const starred = isWordStarred(q.num, q.word);
+
+        const rowWrap = document.createElement('div');
+        rowWrap.className = [
+          'p-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-2',
+          isCorrect
+            ? 'bg-emerald-50/50 border-emerald-200 text-slate-800'
+            : 'bg-rose-50/50 border-rose-200 text-slate-800',
+        ].join(' ');
+
+        const rowBtn = document.createElement('button');
+        rowBtn.type = 'button';
+        rowBtn.className = 'text-left min-w-0 flex-1 cursor-pointer';
+
+        rowBtn.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold text-slate-400">Q${idx + 1}</span>
+            <span class="font-extrabold text-sm text-slate-900">${escapeHtml(q.num)}. ${escapeHtml(q.word)}${q.hanja ? ` (${escapeHtml(q.hanja)})` : ''}</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#E6E2F8] text-[#6D58E5]">
+              ${q.type === 'definition' ? '뜻풀이' : '예문 빈칸'}
+            </span>
+          </div>
+          <p class="wide-reading-flow text-xs text-slate-500 truncate mt-1.5">
+            정답: <strong class="text-slate-700">${escapeHtml(q.correctLabel)}</strong>
+            ${ans ? ` · 내 선택: <span class="${isCorrect ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-bold'}">${escapeHtml(ans.selectedLabel)}</span>` : ' · 미응답'}
+          </p>
+        `;
+
+        rowBtn.addEventListener('click', () => {
+          state.isSummaryView = false;
+          els.summaryCard.classList.add('hidden');
+          els.quizCard.classList.remove('hidden');
+          state.currentIndex = idx;
+          saveProgressToStorage();
+          renderCurrentQuestion();
+        });
+
+        const starBtn = document.createElement('button');
+        starBtn.type = 'button';
+        starBtn.title = '별표 단어장 토글';
+        starBtn.textContent = starred ? '★' : '☆';
+        starBtn.className = `no-print w-8 h-8 shrink-0 rounded-xl text-sm font-bold border transition cursor-pointer ${
+          starred
+            ? 'bg-[#FFE4EC] text-[#DB2777] border-[#FECDD9]'
+            : 'bg-white text-slate-400 hover:text-[#DB2777] border-[#E9E3FA]'
+        }`;
+        starBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleStarredWord(q.num, q.word);
+        });
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = `shrink-0 text-xs font-extrabold px-3 py-1 rounded-full ${
+          isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+        }`;
+        statusBadge.textContent = isCorrect ? 'O 정답' : 'X 오답';
+
+        rowWrap.appendChild(rowBtn);
+        rowWrap.appendChild(starBtn);
+        rowWrap.appendChild(statusBadge);
+        els.resultSheetGrid.appendChild(rowWrap);
+      });
+
+      renderNavPills();
+    }
+
+    function updateStudyFilterButtonsVisual() {
+      const allActive = state.studyFilterMode === 'all';
+      els.filterAllWordsBtn.className = allActive
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-[#6D58E5] shadow-pastel-sm transition cursor-pointer'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer';
+      els.filterStarredWordsBtn.className = !allActive
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-[#FFE4EC] text-[#DB2777] shadow-pastel-sm transition cursor-pointer'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer';
+    }
+
+    function renderStudyList(vocabSet) {
+      if (!vocabSet) return;
+      updateStarredCountBadge();
+      updateStudyFilterButtonsVisual();
+
+      els.studyHeaderTitle.textContent = `${vocabSet.title} — 내 단어장`;
+      els.studyHeaderSub.textContent = `총 ${vocabSet.vocabulary.length}개 어휘의 번호, 뜻풀이, 예문을 한눈에 복습할 수 있어요.`;
+
+      const query = (state.studySearchQuery || '').trim().toLowerCase();
+      const filteredList = vocabSet.vocabulary.filter((item) => {
+        if (state.studyFilterMode === 'starred' && !isWordStarred(item.num, item.word)) {
+          return false;
+        }
+        if (!query) return true;
+        const numMatch = String(item.num || '').toLowerCase().includes(query);
+        const wordMatch = String(item.word || '').toLowerCase().includes(query);
+        const hanjaMatch = String(item.hanja || '').toLowerCase().includes(query);
+        const defMatch = (item.definitions || []).some((d) => String(d).toLowerCase().includes(query));
+        const exMatch = (item.examples || []).some(
+          (ex) =>
+            String(ex.sentence || '').toLowerCase().includes(query) ||
+            String(ex.context || '').toLowerCase().includes(query)
+        );
+        return numMatch || wordMatch || hanjaMatch || defMatch || exMatch;
+      });
+
+      if (filteredList.length === 0) {
+        els.studyListContainer.innerHTML = `
+          <div class="pastel-card rounded-3xl p-8 text-center text-xs sm:text-sm text-slate-500">
+            ${
+              state.studyFilterMode === 'starred'
+                ? '조건에 맞는 별표 단어가 없어요. 단어 카드의 ☆ 버튼을 눌러 별표 단어를 추가해 보세요!'
+                : '검색어와 일치하는 단어가 없어요.'
+            }
+          </div>
+        `;
+        return;
+      }
+
+      els.studyListContainer.innerHTML = filteredList
+        .map((item) => {
+          const starred = isWordStarred(item.num, item.word);
+          const defsHtml = item.definitions
+            .map((d) => `<li class="wide-reading-flow text-sm sm:text-base text-slate-800 font-semibold leading-relaxed">· ${escapeHtml(d)}</li>`)
+            .join('');
+
+          const exHtml = (item.examples || [])
+            .map((ex, i) => {
+              const highlighted = escapeHtml(ex.sentence).replace(
+                '[     ]',
+                `<span class="inline-block px-2 py-0.5 rounded-lg bg-[#EDE9FE] text-[#6D58E5] font-extrabold border border-[#DDD6FE]">${escapeHtml(ex.answerSurface)}</span>`
+              );
+              return `
+                <li class="wide-reading-flow text-xs sm:text-sm text-slate-700 bg-[#F8F7FC] rounded-2xl p-4 border border-[#E9E3FA] leading-relaxed">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-[11px] font-bold text-[#DB2777] bg-[#FFE4EC] px-2.5 py-0.5 rounded-full">예문 ${i + 1} · ${escapeHtml(ex.context)}</span>
+                  </div>
+                  <p class="wide-reading-flow">${highlighted}</p>
+                </li>
+              `;
+            })
+            .join('');
+
+          return `
+            <article class="pastel-card rounded-3xl p-5 sm:p-7">
+              <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="text-xs font-bold px-3 py-1 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#FB7196] text-white">${escapeHtml(item.num)}번</span>
+                  <h3 class="text-xl font-bold text-slate-900">${escapeHtml(item.word)}</h3>
+                  ${item.hanja ? `<span class="text-sm font-semibold text-slate-500">(${escapeHtml(item.hanja)})</span>` : ''}
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#F6F3FC] text-[#6D58E5] font-bold border border-[#E9E3FA]">${escapeHtml(item.pos)}</span>
+                </div>
+                <button
+                  type="button"
+                  data-star-word="${encodeURIComponent(item.word)}"
+                  data-star-num="${item.num}"
+                  class="no-print px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    starred
+                      ? 'bg-[#FFE4EC] text-[#DB2777] border-[#FECDD9]'
+                      : 'bg-white text-slate-500 hover:text-[#DB2777] border-[#E9E3FA]'
+                  }"
+                >
+                  ${starred ? '★ 별표됨' : '☆ 별표'}
+                </button>
+              </div>
+              <ul class="wide-reading-flow w-full space-y-1.5 mb-4 pl-1">${defsHtml}</ul>
+              <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">${exHtml}</ul>
+            </article>
+          `;
+        })
+        .join('');
+
+      els.studyListContainer.querySelectorAll('[data-star-word]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const num = Number(btn.getAttribute('data-star-num')) || 0;
+          const word = decodeURIComponent(btn.getAttribute('data-star-word') || '');
+          toggleStarredWord(num, word);
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 인쇄 미리보기 / PDF 저장 모달 및 출력 핸들러
+     * ============================================================================
+     */
+    function buildPrintablePlainText(sourceType) {
+      if (!state.currentSet) return '';
+      const set = state.currentSet;
+      if (sourceType === 'quiz' && state.questions.length > 0) {
+        const circled = ['①', '②', '③', '④', '⑤'];
+        const qLines = state.questions.map((q, idx) => {
+          const plainSentence = (q.displayHtml || '')
+            .replace(/<span[^>]*data-blank="true"[^>]*>.*?<\/span>/gi, '[     ]')
+            .replace(/<[^>]+>/g, '')
+            .trim();
+          const opts = (q.choices || [])
+            .map((c, cIdx) => `   ${circled[cIdx] || ''} ${c.label}`)
+            .join('\n');
+          return `Q${idx + 1}. [${q.type === 'definition' ? '뜻풀이' : '예문 빈칸'}] ${plainSentence}\n${opts}\n   ▶ 정답: ${q.correctLabel}`;
+        });
+        return `[${set.title} — 인쇄용 퀴즈지]\n\n${qLines.join('\n\n')}`;
+      }
+
+      const vocabLines = (set.vocabulary || []).map((item) => {
+        const starMark = isWordStarred(item.num, item.word) ? ' ★' : '';
+        const defs = (item.definitions || []).join(' / ');
+        const ex = item.examples?.[0]
+          ? item.examples[0].sentence.replace('[     ]', `[${item.examples[0].answerSurface}]`)
+          : '';
+        return `${item.num}. ${item.word}${item.hanja ? `(${item.hanja})` : ''}${starMark} : ${defs}${ex ? `\n   예) ${ex}` : ''}`;
+      });
+      return `[${set.title} — 인쇄용 단어장]\n\n${vocabLines.join('\n\n')}`;
+    }
+
+    function buildPrintableHtmlDocument(title, bodyHtml, autoTriggerPrint = false) {
+      return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(title)} — 어휘팅 인쇄본</title>
+  <style>
+    body { font-family: "Noto Sans KR", "Jua", sans-serif; color: #111827; margin: 24px; line-height: 1.65; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .sub { font-size: 12px; color: #6b7280; margin-bottom: 20px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; }
+    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; page-break-inside: avoid; }
+    .badge { display: inline-block; background: #ede9fe; color: #5b46e5; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+    .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; font-size: 13px; }
+    .ans { margin-top: 8px; font-size: 12px; color: #374151; background: #f9fafb; padding: 6px 10px; border-radius: 6px; }
+    .print-bar { margin-bottom: 16px; }
+    @media print { .print-bar { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar"><button onclick="window.print()" style="padding:8px 16px;border-radius:8px;border:1px solid #7c69ef;background:#7c69ef;color:#fff;font-weight:700;cursor:pointer;">인쇄 / PDF로 저장하기</button></div>
+  ${bodyHtml}
+  ${
+    autoTriggerPrint
+      ? '<script>window.addEventListener("load", function(){ setTimeout(function(){ try { window.focus(); window.print(); } catch(e) {} }, 180); });<\/script>'
+      : ''
+  }
+</body>
+</html>`;
+    }
+
+    function openPrintPreviewModal(sourceType = 'study') {
+      if (!state.currentSet) {
+        showToast('info', '인쇄할 세트가 없어요', '먼저 세트를 열거나 어휘팅 샘플 세트를 불러와 주세요.');
+        return;
+      }
+
+      state.printSourceType = sourceType;
+      const set = state.currentSet;
+      const circled = ['①', '②', '③', '④', '⑤'];
+
+      if (sourceType === 'quiz' && state.questions.length > 0) {
+        els.printModalTitle.textContent = `인쇄 미리보기 · ${set.title} (퀴즈지)`;
+        const qCardsHtml = state.questions
+          .map((q, idx) => {
+            const plainSentence = (q.displayHtml || '')
+              .replace(/<span[^>]*data-blank="true"[^>]*>.*?<\/span>/gi, '<strong style="text-decoration:underline;">[ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]</strong>')
+              .replace(/<p[^>]*>/gi, '')
+              .replace(/<\/p>/gi, '');
+            const optsHtml = (q.choices || [])
+              .map(
+                (c, cIdx) =>
+                  `<div class="px-3 py-1.5 rounded-lg bg-[#F8F7FC] border border-[#E9E3FA] text-xs sm:text-sm font-medium">${circled[cIdx] || ''} ${escapeHtml(c.label)}</div>`
+              )
+              .join('');
+
+            return `
+              <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 bg-white">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D58E5]">문제 ${idx + 1} · ${escapeHtml(q.type === 'definition' ? '뜻풀이' : '예문 빈칸')}</span>
+                  <span class="text-[11px] text-slate-400">${escapeHtml(q.sourceTag || '')}</span>
+                </div>
+                <p class="text-sm sm:text-base font-bold text-slate-900 mb-3">${plainSentence}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${optsHtml}</div>
+                <p class="mt-3 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                  <strong class="text-[#6D58E5]">정답:</strong> ${escapeHtml(q.correctLabel)} · <span class="text-slate-500">${escapeHtml(q.meaningSummary)}</span>
+                </p>
+              </div>
+            `;
+          })
+          .join('');
+
+        els.printSheetBody.innerHTML = `
+          <div class="border-b border-slate-200 pb-4">
+            <h3 class="text-xl font-bold text-slate-900">${escapeHtml(set.title)}</h3>
+            <p class="text-xs text-slate-500 mt-1">어휘팅 퀴즈 인쇄본 · 총 ${state.questions.length}문항</p>
+          </div>
+          <div class="space-y-3.5">${qCardsHtml}</div>
+        `;
+      } else {
+        els.printModalTitle.textContent = `인쇄 미리보기 · ${set.title} (내 단어장)`;
+        const vocabCardsHtml = (set.vocabulary || [])
+          .map((item) => {
+            const starMark = isWordStarred(item.num, item.word) ? ' ★' : '';
+            const defsText = (item.definitions || []).map((d) => `· ${escapeHtml(d)}`).join('<br/>');
+            const exText = (item.examples || [])
+              .map((ex, idx) => {
+                const filled = escapeHtml(ex.sentence).replace('[     ]', `<strong>[${escapeHtml(ex.answerSurface)}]</strong>`);
+                return `<div class="text-xs text-slate-600 mt-1">예문 ${idx + 1} (${escapeHtml(ex.context)}): ${filled}</div>`;
+              })
+              .join('');
+
+            return `
+              <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 bg-white">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D58E5]">${escapeHtml(item.num)}번</span>
+                  <span class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(item.word)}${starMark}</span>
+                  ${item.hanja ? `<span class="text-xs text-slate-500">(${escapeHtml(item.hanja)})</span>` : ''}
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-[#FFE4EC] text-[#DB2777]">${escapeHtml(item.pos)}</span>
+                </div>
+                <div class="text-sm text-slate-800 leading-relaxed">${defsText}</div>
+                ${exText}
+              </div>
+            `;
+          })
+          .join('');
+
+        els.printSheetBody.innerHTML = `
+          <div class="border-b border-slate-200 pb-4">
+            <h3 class="text-xl font-bold text-slate-900">${escapeHtml(set.title)}</h3>
+            <p class="text-xs text-slate-500 mt-1">어휘팅 내 단어장 인쇄본 · 총 ${(set.vocabulary || []).length}단어</p>
+          </div>
+          <div class="space-y-3.5">${vocabCardsHtml}</div>
+        `;
+      }
+
+      els.printPreviewModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closePrintPreviewModal() {
+      els.printPreviewModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function copyTextToClipboardWithFallback(text, successTitle, successMessage) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        if (copied) {
+          showToast('success', successTitle, successMessage);
+          return;
+        }
+      } catch {
+        // 클립보드 API 폴백 시도
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => showToast('success', successTitle, successMessage))
+          .catch(() => showToast('error', '복사 실패', '텍스트를 직접 선택해 복사해 주세요.'));
+      } else {
+        showToast('error', '복사 실패', '텍스트를 직접 선택해 복사해 주세요.');
+      }
+    }
+
+    function openStandalonePrintSheet(autoTriggerPrint = false) {
+      const htmlDoc = buildPrintableHtmlDocument(
+        state.currentSet?.title || '어휘팅 학습지',
+        els.printSheetBody.innerHTML,
+        autoTriggerPrint
+      );
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const win = window.open(blobUrl, '_blank');
+      if (!win) {
+        URL.revokeObjectURL(blobUrl);
+        return false;
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      return true;
+    }
+
+    els.modalDirectPrintBtn.addEventListener('click', () => {
+      const isSandboxedFrame = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
+
+      if (isSandboxedFrame) {
+        const opened = openStandalonePrintSheet(true);
+        if (opened) {
+          showToast('info', '인쇄 창 실행', '새 인쇄 전용 창을 열어 인쇄 대화상자를 실행했어요.');
+          return;
+        }
+      }
+
+      try {
+        window.focus();
+        window.print();
+      } catch {
+        const opened = openStandalonePrintSheet(true);
+        if (!opened) {
+          showToast('info', '인쇄 안내', '팝업이 차단된 경우 ‘학습지 복사’ 버튼을 이용해 주세요.');
+        }
+      }
+    });
+
+    els.modalCopySheetBtn.addEventListener('click', () => {
+      const plain = buildPrintablePlainText(state.printSourceType);
+      if (!plain) return;
+      copyTextToClipboardWithFallback(plain, '학습지 복사 완료', '인쇄용 학습지 내용이 클립보드에 복사되었어요.');
+    });
+
+    els.modalOpenStandaloneBtn.addEventListener('click', () => {
+      try {
+        const opened = openStandalonePrintSheet(false);
+        if (!opened) {
+          copyTextToClipboardWithFallback(
+            buildPrintablePlainText(state.printSourceType),
+            '새 창 대신 텍스트 복사 완료',
+            '팝업이 차단되어 학습지 본문을 클립보드에 복사했어요.'
+          );
+        }
+      } catch {
+        copyTextToClipboardWithFallback(
+          buildPrintablePlainText(state.printSourceType),
+          '학습지 복사 완료',
+          '학습지 본문을 클립보드에 복사했어요.'
+        );
+      }
+    });
+
+    els.closePrintModalBtn.addEventListener('click', closePrintPreviewModal);
+    els.printPreviewModal.addEventListener('click', (e) => {
+      if (e.target === els.printPreviewModal) {
+        closePrintPreviewModal();
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 8. 버튼 이벤트, 검색/필터, 인쇄, 복사 및 키보드 단축키
+     * ============================================================================
+     */
+    els.generateQuizBtn.addEventListener('click', async () => {
+      if (state.isGenerating) return;
+
+      if (state.uploadedImages.length === 0) {
+        showToast(
+          'error',
+          '사진을 먼저 골라주세요',
+          '프린트 사진을 1장 이상 올리거나 ‘어휘팅 샘플 세트 바로 풀어보기’를 눌러보세요.'
+        );
+        return;
+      }
+
+      state.isGenerating = true;
+      els.generateQuizBtn.disabled = true;
+      els.loadingPanel.classList.remove('hidden');
+      els.loadingProgressBar.style.width = '25%';
+      els.loadingStepTitle.textContent = '프린트에서 단어와 뜻풀이를 쏙쏙 고르는 중...';
+      els.loadingStepSub.textContent = '손글씨 메모나 형광펜 표시는 걸러내고 인쇄된 본문만 정리하고 있어요.';
+
+      const stepTimer1 = setTimeout(() => {
+        els.loadingProgressBar.style.width = '60%';
+        els.loadingStepTitle.textContent = '5지선다 문제와 보기를 맞추는 중...';
+        els.loadingStepSub.textContent = '예문 빈칸과 뜻풀이 비율에 맞춰 문항을 구성하고 있어요.';
+      }, 2000);
+
+      const stepTimer2 = setTimeout(() => {
+        els.loadingProgressBar.style.width = '85%';
+        els.loadingStepTitle.textContent = '퀴즈와 내 단어장을 완성하는 중...';
+      }, 4500);
+
+      try {
+        const generatedSet = await analyzePrintImages();
+        els.loadingProgressBar.style.width = '100%';
+
+        saveQuizSetToStorage(generatedSet);
+        const ratio = Number(els.ratioSlider.value);
+        const countOpt = els.questionCountSelect.value;
+        activateVocabSet(generatedSet, ratio, null, countOpt);
+        showToast(
+          'success',
+          '퀴즈 완성! 🍓',
+          ratio === 0
+            ? `뜻풀이 100% 중복 방지로 ${state.questions.length}문항이 준비되었어요.`
+            : `총 ${generatedSet.vocabulary.length}개 단어(${state.questions.length}문제)가 준비되었어요.`
+        );
+      } catch (err) {
+        showToast('error', '프린트 읽기에 실패했어요', err.message || '잠시 후 다시 시도해 주세요.');
+      } finally {
+        clearTimeout(stepTimer1);
+        clearTimeout(stepTimer2);
+        state.isGenerating = false;
+        els.generateQuizBtn.disabled = false;
+        els.loadingPanel.classList.add('hidden');
+      }
+    });
+
+    els.loadSampleBtn.addEventListener('click', () => {
+      const ratio = Number(els.ratioSlider.value);
+      const countOpt = els.questionCountSelect.value;
+      const sampleCopy = {
+        ...SAMPLE_VOCAB_SET,
+        createdAt: new Date().toISOString(),
+        modeLabel:
+          ratio === 0
+            ? '어휘팅 샘플 세트 · 뜻풀이 100% (최대 15문항)'
+            : `어휘팅 샘플 세트 · 예문 ${ratio}% / 뜻풀이 ${100 - ratio}%`,
+      };
+      saveQuizSetToStorage(sampleCopy);
+      activateVocabSet(sampleCopy, ratio, null, countOpt);
+      showToast(
+        'success',
+        '어휘팅 샘플 세트 준비 완료! 🍓',
+        ratio === 0
+          ? `뜻풀이 100% 모드에서 중복 없이 ${state.questions.length}문항이 출제되었어요.`
+          : '필수어휘 31~45번 세트로 바로 5지선다 퀴즈를 풀어보세요.'
+      );
+    });
+
+    els.tabUploadBtn.addEventListener('click', () => switchTab('upload'));
+    els.tabQuizBtn.addEventListener('click', () => switchTab('quiz'));
+    els.tabStudyBtn.addEventListener('click', () => switchTab('study'));
+    els.goUploadFromEmptyQuizBtn.addEventListener('click', () => switchTab('upload'));
+    els.goUploadFromEmptyStudyBtn.addEventListener('click', () => switchTab('upload'));
+    els.backToQuizFromStudyBtn.addEventListener('click', () => switchTab('quiz'));
+
+    els.studySearchInput.addEventListener('input', (e) => {
+      state.studySearchQuery = e.target.value || '';
+      if (state.currentSet) {
+        renderStudyList(state.currentSet);
+      }
+    });
+
+    els.filterAllWordsBtn.addEventListener('click', () => {
+      state.studyFilterMode = 'all';
+      if (state.currentSet) {
+        renderStudyList(state.currentSet);
+      }
+    });
+
+    els.filterStarredWordsBtn.addEventListener('click', () => {
+      state.studyFilterMode = 'starred';
+      if (state.currentSet) {
+        renderStudyList(state.currentSet);
+      }
+    });
+
+    els.printQuizBtn.addEventListener('click', () => openPrintPreviewModal('quiz'));
+    els.printStudyBtn.addEventListener('click', () => openPrintPreviewModal('study'));
+
+    els.copyVocabListBtn.addEventListener('click', () => {
+      if (!state.currentSet) return;
+      const lines = state.currentSet.vocabulary.map((item) => {
+        const defs = item.definitions.join(' / ');
+        const ex = item.examples?.[0]
+          ? item.examples[0].sentence.replace('[     ]', item.examples[0].answerSurface)
+          : '';
+        const starMark = isWordStarred(item.num, item.word) ? ' ★' : '';
+        return `${item.num}. ${item.word}${item.hanja ? `(${item.hanja})` : ''}${starMark} : ${defs}\n   예) ${ex}`;
+      });
+      copyTextToClipboardWithFallback(
+        `[${state.currentSet.title}]\n\n${lines.join('\n\n')}`,
+        '단어장 복사 완료',
+        '내 단어장 전체 내용이 클립보드에 복사되었어요.'
+      );
+    });
+
+    els.prevBtn.addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        saveProgressToStorage();
+        renderCurrentQuestion();
+      }
+    });
+
+    els.nextBtn.addEventListener('click', () => {
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex++;
+        saveProgressToStorage();
+        renderCurrentQuestion();
+      } else {
+        showSummary();
+      }
+    });
+
+    els.reshuffleCurrentQuizBtn.addEventListener('click', () => {
+      if (!state.currentSet) return;
+      activateVocabSet(state.currentSet, Number(els.ratioSlider.value), null, els.questionCountSelect.value);
+      showToast('info', '순서 섞기 완료', '문제 순서와 5지선다 보기를 새로 섞었어요.');
+    });
+
+    els.retryAllBtn.addEventListener('click', () => {
+      if (!state.currentSet) return;
+      activateVocabSet(state.currentSet, Number(els.ratioSlider.value), null, els.questionCountSelect.value);
+    });
+
+    els.retryWrongBtn.addEventListener('click', () => {
+      if (!state.currentSet) return;
+      const wrongQuestions = state.questions.filter((_, idx) => {
+        const ans = state.answers[idx];
+        return !ans || !ans.isCorrect;
+      });
+      if (wrongQuestions.length > 0) {
+        activateVocabSet(state.currentSet, Number(els.ratioSlider.value), wrongQuestions, els.questionCountSelect.value);
+      }
+    });
+
+    els.reviewQuestionsBtn.addEventListener('click', () => {
+      state.isSummaryView = false;
+      els.summaryCard.classList.add('hidden');
+      els.quizCard.classList.remove('hidden');
+      state.currentIndex = 0;
+      saveProgressToStorage();
+      renderCurrentQuestion();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.authModal.classList.contains('hidden')) {
+        closeAuthModal();
+        return;
+      }
+
+      if (e.key === 'Escape' && !els.printPreviewModal.classList.contains('hidden')) {
+        closePrintPreviewModal();
+        return;
+      }
+
+      const target = e.target;
+      const isTypingField =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTypingField) return;
+
+      if (state.activeTab !== 'quiz' || state.isSummaryView || !state.currentSet) return;
+
+      if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        if (state.answers[state.currentIndex]) return;
+        const idx = Number(e.key) - 1;
+        const q = state.questions[state.currentIndex];
+        if (q && q.choices[idx]) {
+          handleSelectChoice(q.choices[idx]);
+        }
+      } else if (e.key === 'Enter') {
+        if (state.answers[state.currentIndex]) {
+          e.preventDefault();
+          els.nextBtn.click();
+        }
+      }
+    });
+
+    // 초기 렌더링 및 저장된 진행 상태 확인
+    state.starredWords = loadStarredWordsFromStorage();
+    updateStarredCountBadge();
+    renderSavedQuizSetsList();
+    restoreProgressFromStorage();
+    switchTab('upload');
+    initCloudAccountSystem();
+  </script>
+</body>
+</html>
